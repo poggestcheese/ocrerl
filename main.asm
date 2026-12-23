@@ -33,7 +33,7 @@ section .text
         call GetStdHandle
         mov qword [stdout_handle], rax
 
-        mov rcx, [rdx + 8]
+        mov rcx, [rbx + 8]
         call Print
 
         mov rcx, 1000
