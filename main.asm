@@ -9,6 +9,7 @@ extern GetStdHandle
 extern WriteConsoleA
 extern TokeniseSourceCode
 extern ExitProcess
+extern Sleep
 
 section .data
     test_data db "print('hello')"
@@ -22,6 +23,7 @@ section .bss
     ascii_string_nextFree resq 1
 
 section .text
+    global main
     main:
         sub rsp, 40
 
@@ -29,14 +31,11 @@ section .text
         call GetStdHandle
         mov qword [stdout_handle], rax
 
-        mov rcx, test_data
-        lea rdx, [tokens]
-        lea r8, [token_pointers]
-        lea r9, [token_lengths]
-        call TokeniseSourceCode
-
-        lea rcx, [tokens]
+        lea rcx, [test_data]
         call Print
+
+        mov rcx, 1000
+        call Sleep
 
         add rsp, 40
         call ExitProcess
@@ -110,7 +109,7 @@ section .text
     ; procedure - appends a specific item to a buffer and updates its nextFree pointer
     ; rcx = pointer to the buffer
     ; rdx = pointer to the buffer's nextFree pointer
-    ; r8 = item to be appended
+    ; r8 = item to be appended (in correct register for size)
     ; r9b = size of each item in bytes
     AppendToBuffer:
         mov rax, [rdx]
@@ -129,15 +128,15 @@ section .text
         jz .qword
 
         .byte:
-            mov byte [rcx], r8
+            mov byte [rcx], r8b
             jmp .end
 
         .word:
-            mov word [rcx], r8
+            mov word [rcx], r8w
             jmp .end
         
         .dword:
-            mov dword [rcx], r8
+            mov dword [rcx], r8d
             jmp .end
         
         .qword:
@@ -293,4 +292,20 @@ section .text
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
     Print:
+        push r12
+        mov r12, rcx
+        sub rsp, 48
+
+        mov rcx, r12
+        call FindLength
+
+        mov rcx, [stdout_handle]
+        mov rdx, r12
+        mov r8, rax
+        mov r9, 0
+        mov [rsp + 32], 0
+        call WriteConsoleA
+
+        add rsp, 48
+        pop r12
         ret
