@@ -68,6 +68,8 @@ section .text
         sub rsp, 32
 
         lea rcx, [ascii_string]
+        lea rdx, [ascii_string_nextFree]
+        mov r8b, 1
         call ClearBuffer
 
         mov rax, rbx
@@ -168,50 +170,11 @@ section .text
             add r9, r13 ; right item pointer
             mov qword [rsp + 32], rbp
 
-            call .swap
+            call SwapItems
 
             add r12, rbp
             sub r13, rbp
             jmp .loop
-        
-        ; procedure - swaps two items
-        ; rcx = left item
-        ; rdx = pointer to left item
-        ; r8 = right item
-        ; r9 = pointer to right item
-        ; [rsp + 32] = size of items in bytes
-        .swap:
-            cmp [rsp + 32], 1
-            jz .byte
-            cmp [rsp + 32], 2
-            jz .word
-            cmp [rsp + 32], 4
-            jz .dword
-            cmp [rsp + 32], 8
-            jz .qword
-
-            .byte:
-                mov byte [rdx], r8
-                mov byte [r9], rcx
-                jmp .end
-            
-            .word:
-                mov word [rdx], r8
-                mov word [r9], rcx
-                jmp .end
-            
-            .dword:
-                mov dword [rdx], r8
-                mov dword [r9], rcx
-                jmp .end
-
-            .qword:
-                mov qword [rdx], r8
-                mov qword [r9], rcx
-                jmp .end
-
-            .end:
-                ret
 
         .end:
             add rsp, 40
@@ -221,8 +184,84 @@ section .text
             pop rbx
             ret
     
-    ; procedure - fills a buffer with 0s
+    ; procedure - swaps two items
+    ; rcx = left item
+    ; rdx = pointer to left item
+    ; r8 = right item
+    ; r9 = pointer to right item
+    ; [rsp + 32] = size of items in bytes
+    Swap:
+        cmp [rsp + 32], 1
+        jz .byte
+        cmp [rsp + 32], 2
+        jz .word
+        cmp [rsp + 32], 4
+        jz .dword
+        cmp [rsp + 32], 8
+        jz .qword
+
+        .byte:
+            mov byte [rdx], r8
+            mov byte [r9], rcx
+            jmp .end
+                
+        .word:
+            mov word [rdx], r8
+            mov word [r9], rcx
+            jmp .end
+                
+        .dword:
+            mov dword [rdx], r8
+            mov dword [r9], rcx
+            jmp .end
+
+        .qword:
+            mov qword [rdx], r8
+            mov qword [r9], rcx
+            jmp .end
+
+        .end:
+            ret
+
+    ; procedure - fills a buffer with 0s and resets its nextFree pointer
+    ; rcx = pointer to the buffer
+    ; rdx = pointer to its nextFree pointer
+    ; r8b = size of each item in bytes
     ClearBuffer:
+        push r12
+        push r13
+        push r14
+        mov r12, rcx
+        mov r14b, r8b
+        sub rsp, 32
+
+        mov qword [rdx], 0
+        mov rcx, r12
+        mov dl, r14b
+        call FindLength
+        mov r13, rax
+
+        mov rax, 0
+        cmp r14b, 1
+        jz .byte
+        cmp r14b, 2
+        jz .word
+        cmp r14b, 4
+        jz .dword
+        cmp r14b, 8
+        jz .qword
+
+        .byte:
+            cmp rax, r13
+            jz .end
+            
+        .end:
+            add rsp, 32
+            pop r14
+            pop r13
+            pop r12
+            ret
+
     
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
