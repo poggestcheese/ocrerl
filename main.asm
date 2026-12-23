@@ -59,11 +59,43 @@ section .text
     ; procedure - converts an integer to ascii, saves it to ascii_string variable in memory
     ; rcx = integer
     ConvertIntegerToASCII:
+        push rbx
+        mov rbx, rcx
+        sub rsp, 32
+
+        lea rcx, [ascii_string]
+        call ClearBuffer
+
+        mov rax, rbx
+        .loop:
+            cmp rax, 0
+            jz .end_loop
+            mov rcx, 10
+            xor rdx, rdx
+            div rcx
+            ; convert its modulus to ascii then append it to buffer
+            add rdx, 48
+            lea rcx, [ascii_string]
+            call AppendToBuffer
+
+        .end_loop:
+            lea rcx, [ascii_string]
+            call ReverseBuffer
+
+            add rsp, 32
+            pop rbx
+            ret
+
+    ; procedure - appends a specific item to a buffer and updates its end pointer
+    AppendToBuffer:
+
     
     ; procedure - reverses a provided buffer and saves it to memory
     ; rcx = pointer to a buffer to be reversed
     ReverseBuffer:
+        ret
     
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
     Print:
+        ret
