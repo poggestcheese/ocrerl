@@ -50,11 +50,11 @@ section .text
         movzx rdx, dl
 
         .loop:
-            mov r8, [rcx]
-            cmp r8, 0
+            mov r8b, [rcx]
+            cmp r8b, 0
             jz .end_loop
             inc rax
-            add rcx, dl
+            add rcx, rdx
             jmp .loop
 
         .end_loop:
@@ -71,6 +71,9 @@ section .text
         lea rdx, [ascii_string_nextFree]
         mov r8b, 1
         call ClearBuffer
+
+        cmp rbx, 0
+        jz .zero
 
         mov rax, rbx
         .loop:
@@ -89,6 +92,10 @@ section .text
             call AppendToBuffer
 
             jmp .loop
+        
+        .zero:
+            mov byte [ascii_string], 48
+            jmp .end
 
         .end:
             lea rcx, [ascii_string]
@@ -155,7 +162,7 @@ section .text
         mov rbp, r8
         mov r12, 0 ; left offset pointer
         mov r13, [rdx] ; right offset pointer
-        dec r13
+        sub r13, rbp
         sub rsp, 40
 
         .loop:
@@ -185,12 +192,12 @@ section .text
             ret
     
     ; procedure - swaps two items
-    ; rcx = left item
+    ; rcx = left item (or ecx, cx, cl)
     ; rdx = pointer to left item
-    ; r8 = right item
+    ; r8 = right item (or r8d, r8w, r8b)
     ; r9 = pointer to right item
     ; [rsp + 32] = size of items in bytes
-    Swap:
+    SwapItems:
         cmp [rsp + 32], 1
         jz .byte
         cmp [rsp + 32], 2
@@ -201,18 +208,18 @@ section .text
         jz .qword
 
         .byte:
-            mov byte [rdx], r8
-            mov byte [r9], rcx
+            mov byte [rdx], r8b
+            mov byte [r9], cl
             jmp .end
                 
         .word:
-            mov word [rdx], r8
-            mov word [r9], rcx
+            mov word [rdx], r8w
+            mov word [r9], cx
             jmp .end
                 
         .dword:
-            mov dword [rdx], r8
-            mov dword [r9], rcx
+            mov dword [rdx], r8d
+            mov dword [r9], ecx
             jmp .end
 
         .qword:
