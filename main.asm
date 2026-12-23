@@ -15,6 +15,7 @@ section .data
     test_data db "print('hello')", 0
 
 section .bss
+    filepath resb 260
     stdout_handle resq 1
     tokens resb 4096
     token_pointers resd 4096
@@ -25,22 +26,24 @@ section .bss
 section .text
     global main
     main:
-        push rbx ; pointer to an array of qwords containing arguments as null terminated strings
-        mov rbx, rdx
         sub rsp, 32
+
+        ; filepath starts here and is null terminated under c runtime
+        mov rcx, [rdx + 8]
+        lea rdx, [filepath]
+        call ParseConsoleArgument
 
         mov ecx, -11
         call GetStdHandle
         mov qword [stdout_handle], rax
 
-        mov rcx, [rbx + 8]
+        lea rcx, [filepath]
         call Print
 
         mov rcx, 1000
         call Sleep
 
         add rsp, 32
-        pop rbx
         call ExitProcess
 
     ; function - finds the length of a null-terminated buffer
@@ -313,3 +316,20 @@ section .text
         add rsp, 48
         pop r12
         ret
+    
+    ; procedure - parses an argument passed in the console and saves it to memory
+    ; rcx = pointer to the start of a null terminated string
+    ; rdx = pointer to the start of a buffer to store the argument in
+    ParseConsoleArgument:
+        mov rax, 0
+
+        .loop:
+            cmp byte [rcx + rax], 0
+            jz .end
+            mov r8b, [rcx + rax]
+            mov byte [rdx + rax], r8b
+            inc rax
+            jmp .loop
+        
+        .end:
+            ret
