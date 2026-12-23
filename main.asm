@@ -12,7 +12,7 @@ extern ExitProcess
 extern Sleep
 
 section .data
-    test_data db "print('hello')"
+    test_data db "print('hello')", 0
 
 section .bss
     stdout_handle resq 1
@@ -31,8 +31,13 @@ section .text
         call GetStdHandle
         mov qword [stdout_handle], rax
 
-        lea rcx, [test_data]
-        call Print
+        mov rcx, test_data
+        lea rdx, [tokens]
+        lea r8, [token_pointers]
+        lea r9, [token_lengths]
+        call TokeniseSourceCode
+
+        lea rcx, [tokens]
 
         mov rcx, 1000
         call Sleep
@@ -98,7 +103,7 @@ section .text
 
         .end:
             lea rcx, [ascii_string]
-            mov rdx, [ascii_string_nextFree]
+            lea rdx, [ascii_string_nextFree]
             mov r8b, 1
             call ReverseBuffer
 
@@ -197,13 +202,13 @@ section .text
     ; r9 = pointer to right item
     ; [rsp + 32] = size of items in bytes
     SwapItems:
-        cmp [rsp + 32], 1
+        cmp [rsp + 40], 1
         jz .byte
-        cmp [rsp + 32], 2
+        cmp [rsp + 40], 2
         jz .word
-        cmp [rsp + 32], 4
+        cmp [rsp + 40], 4
         jz .dword
-        cmp [rsp + 32], 8
+        cmp [rsp + 40], 8
         jz .qword
 
         .byte:
@@ -297,13 +302,14 @@ section .text
         sub rsp, 48
 
         mov rcx, r12
+        mov dl, 1
         call FindLength
 
         mov rcx, [stdout_handle]
         mov rdx, r12
         mov r8, rax
         mov r9, 0
-        mov [rsp + 32], 0
+        mov qword [rsp + 32], 0
         call WriteConsoleA
 
         add rsp, 48
