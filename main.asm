@@ -4,6 +4,10 @@
 ; semantic analysis
 ; code generation
 
+; error codes:
+; -1 = invalid path
+; -2 = could not read file
+
 default rel
 extern GetStdHandle
 extern WriteConsoleA

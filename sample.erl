@@ -1,3 +1,4 @@
+// Hello World!
 array myArray[9]
 myArray = [7,3,6,7,5,3,2,3,6]
 array checked[9,2]

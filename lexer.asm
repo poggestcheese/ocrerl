@@ -1,5 +1,11 @@
 default rel
-extern CreateFileA, ReadFile, CloseHandle
+extern CreateFileA, ReadFile, CloseHandle, GetLastError
+
+struc Token
+    .type: resd 1 ; hex value of the token (identifier, etc)
+    .length: resd 1 ; length of the token
+    .pointer: resq 1 ; start pointer relative to file_buffer of the token
+endstruc
 
 section .data
     GENERIC_READ equ 0x80000000
@@ -11,17 +17,67 @@ section .data
 section .bss
     file_handle resq 1
     file_buffer resb bytesToRead
+    bytesRead resd 1
 
 section .text
     global TokeniseSourceCode
 
-    ; function 
+    ; function - tokenises the source code (duh), with the symbol table 
+    ; rcx = pointer to filepath
     TokeniseSourceCode:
+        ; read many chunks
+        ; 
+        sub rsp, 40
+
+        call OpenFile
+        cmp rax, -1
+        jz IdentifyError
+
         .parse:
+            call ReadChunk
+            cmp dword [bytesRead], 0
+            jz .end
+            cmp eax, 0
+            jz .readError
+            jmp .parse
         
+        .generalError:
+            call CloseFile
+            call IdentifyError
+            
+            add rsp, 40
+            ret
+
+        .readError:
+            call CloseFile
+            mov rax, -2
+            add rsp, 40
+            ret
+
         .end:
+            call CloseFile
+
+            add rsp, 40
             ret
     
+    ; function - identifies the specific error after one occurs and sends a specific code to be branched and sent to main.asm later
+    ; future: add all the error codes
+    IdentifyError:
+        sub rsp, 40
+        call GetLastError
+        cmp eax, 2
+        jz .file_not_found
+        cmp eax, 3
+        jz .file_not_found
+
+        .file_not_found:
+            mov rax, -2
+            jmp .end
+
+        .end:
+            add rsp, 40
+            ret
+
     ; function - opens a file and saves the file handle to memory
     ; rcx = file path
     ; returns -1 if the operation fails
@@ -41,14 +97,14 @@ section .text
         ret
     
     ; function - reads a chunk of the file
-    ; returns 0 if the operation fails (usually when there is nothing left to read)
+    ; returns 0 if the operation fails, fills file_buffer with bytes, sets bytesRead to the number of bytes read
     ReadChunk:
         sub rsp, 40
 
         mov rcx, [file_handle]
         lea rdx, [file_buffer]
         mov r8d, bytesToRead
-        mov r9, 0
+        lea r9, bytesRead
         mov qword [rsp + 32], 0
         call ReadFile
 
