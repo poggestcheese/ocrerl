@@ -43,17 +43,20 @@ section .text
 
     ; function - finds the length of a null-terminated buffer
     ; rcx = pointer to buffer
-    ; rdx = size of each item in bytes
+    ; dl = size of each item in bytes
     ; returns length in rax
     FindLength:
         mov rax, 0
+        movzx rdx, dl
+
         .loop:
             mov r8, [rcx]
             cmp r8, 0
             jz .end_loop
             inc rax
-            add rcx, rdx
+            add rcx, dl
             jmp .loop
+
         .end_loop:
             ret
 
@@ -80,14 +83,15 @@ section .text
             lea rcx, [ascii_string]
             mov r8, rdx
             lea rdx, [ascii_string_nextFree]
-            mov r9, 1
+            mov r9b, 1
             call AppendToBuffer
 
             jmp .loop
 
         .end:
             lea rcx, [ascii_string]
-            mov rdx, 1
+            mov rdx, [ascii_string_nextFree]
+            mov r8b, 1
             call ReverseBuffer
 
             add rsp, 32
@@ -98,10 +102,11 @@ section .text
     ; rcx = pointer to the buffer
     ; rdx = pointer to the buffer's nextFree pointer
     ; r8 = item to be appended
-    ; r9 = size of each item in bytes
+    ; r9b = size of each item in bytes
     AppendToBuffer:
         mov rax, [rdx]
         add rcx, rax
+        movzx r9, r9b
         add rax, r9
         mov qword [rdx], rax
 
@@ -135,9 +140,59 @@ section .text
     
     ; procedure - reverses a provided buffer and saves it to memory
     ; rcx = pointer to a buffer to be reversed
-    ; rdx = size of each item in bytes
+    ; rdx = pointer to the buffer's nextFree pointer
+    ; r8b = size of each item in bytes
     ReverseBuffer:
-        ret
+        push rbx
+        push rbp
+        push r12
+        push r13
+
+        mov rbx, rcx
+        movzx r8, r8b
+        mov rbp, r8
+        mov r12, 0 ; left offset pointer
+        mov r13, [rdx] ; right offset pointer
+        dec r13
+        sub rsp, 40
+
+        .loop:
+            cmp r12, r13
+            jae .end
+
+            mov rcx, [rbx + r12] ; left item
+            mov rdx, rbx
+            add rdx, r12 ; left item pointer
+            mov r8, [rbx + r13] ; right item
+            mov r9, rbx
+            add r9, r13 ; right item pointer
+            mov qword [rsp + 32], rbp
+
+            call .swap
+
+            add r12, rbp
+            sub r13, rbp
+            jmp .loop
+        
+        ; procedure - swaps two items
+        ; rcx = left item
+        ; rdx = pointer to left item
+        ; r8 = right item
+        ; r9 = pointer to right item
+        ; [rsp + 32] = size of items in bytes
+        .swap:
+            
+
+        .end:
+            add rsp, 40
+            pop r13
+            pop r12
+            pop rbp
+            pop rbx
+            ret
+    
+    ; procedure - fills a buffer with 0s
+    ClearBuffer:
     
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
