@@ -25,24 +25,22 @@ section .bss
 section .text
     global main
     main:
-        sub rsp, 40
+        push rbx ; pointer to an array of qwords containing arguments as null terminated strings
+        mov rbx, rdx
+        sub rsp, 32
 
         mov ecx, -11
         call GetStdHandle
         mov qword [stdout_handle], rax
 
-        mov rcx, test_data
-        lea rdx, [tokens]
-        lea r8, [token_pointers]
-        lea r9, [token_lengths]
-        call TokeniseSourceCode
-
-        lea rcx, [tokens]
+        mov rcx, [rdx + 8]
+        call Print
 
         mov rcx, 1000
         call Sleep
 
-        add rsp, 40
+        add rsp, 32
+        pop rbx
         call ExitProcess
 
     ; function - finds the length of a null-terminated buffer
