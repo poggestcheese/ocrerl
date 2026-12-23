@@ -39,8 +39,15 @@ section .text
             cmp eax, 0
             jz .readError
 
+            mov rax, 0 ; current offset from the start of file_buffer
+            lea rcx, [file_buffer]
+
             .tokeniseChunk:
+                cmp rax, dword [bytesRead]
                 jz .parse
+
+                ; symbol table?
+
                 jmp .tokeniseChunk
         
         .generalError:
