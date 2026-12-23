@@ -242,11 +242,9 @@ section .text
         mov r14b, r8b
         sub rsp, 32
 
+        mov r13, [rdx]
         mov qword [rdx], 0
-        mov rcx, r12
-        mov dl, r14b
-        call FindLength
-        mov r13, rax
+        mov rax, 0
 
         cmp r14b, 1
         jz .byte
@@ -258,51 +256,32 @@ section .text
         jz .qword
 
         .byte:
-            .loop:
-                cmp rax, r13
-                jz .end
-                mov byte [r12 + rax], 0
-                inc rax
-                jmp .loop
+            cmp rax, r13
+            jz .end
+            mov byte [r12 + rax], 0
+            inc rax
+            jmp .byte
         
         .word:
-            mov rax, r13
-            mov rcx, 2
-            mul rcx
-            mov r13, rax
-            mov rax, 0
-            .loop:
-                cmp rax, r13
-                jz .end
-                mov word [r12 + rax], 0
-                add rax, 2
-                jmp .loop
+            cmp rax, r13
+            jz .end
+            mov word [r12 + rax], 0
+            add rax, 2
+            jmp .word
         
         .dword:
-            mov rax, r13
-            mov rcx, 4
-            mul rcx
-            mov r13, rax
-            mov rax, 0
-            .loop:
-                cmp rax, r13
-                jz .end
-                mov dword [r12 + rax], 0
-                add rax, 4
-                jmp .loop
+            cmp rax, r13
+            jz .end
+            mov dword [r12 + rax], 0
+            add rax, 4
+            jmp .dword
         
         .qword:
-            mov rax, r13
-            mov rcx, 8
-            mul rcx
-            mov r13, rax
-            mov rax, 0
-            .loop:
-                cmp rax, r13
-                jz .end
-                mov qword [r12 + rax], 0
-                add rax, 8
-                jmp .loop
+            cmp rax, r13
+            jz .end
+            mov qword [r12 + rax], 0
+            add rax, 8
+            jmp .qword
             
         .end:
             add rsp, 32
@@ -310,7 +289,6 @@ section .text
             pop r13
             pop r12
             ret
-
     
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
