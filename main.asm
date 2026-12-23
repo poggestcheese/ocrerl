@@ -241,7 +241,6 @@ section .text
         call FindLength
         mov r13, rax
 
-        mov rax, 0
         cmp r14b, 1
         jz .byte
         cmp r14b, 2
@@ -252,8 +251,51 @@ section .text
         jz .qword
 
         .byte:
-            cmp rax, r13
-            jz .end
+            .loop:
+                cmp rax, r13
+                jz .end
+                mov byte [r12 + rax], 0
+                inc rax
+                jmp .loop
+        
+        .word:
+            mov rax, r13
+            mov rcx, 2
+            mul rcx
+            mov r13, rax
+            mov rax, 0
+            .loop:
+                cmp rax, r13
+                jz .end
+                mov word [r12 + rax], 0
+                add rax, 2
+                jmp .loop
+        
+        .dword:
+            mov rax, r13
+            mov rcx, 4
+            mul rcx
+            mov r13, rax
+            mov rax, 0
+            .loop:
+                cmp rax, r13
+                jz .end
+                mov dword [r12 + rax], 0
+                add rax, 4
+                jmp .loop
+        
+        .qword:
+            mov rax, r13
+            mov rcx, 8
+            mul rcx
+            mov r13, rax
+            mov rax, 0
+            .loop:
+                cmp rax, r13
+                jz .end
+                mov qword [r12 + rax], 0
+                add rax, 8
+                jmp .loop
             
         .end:
             add rsp, 32
