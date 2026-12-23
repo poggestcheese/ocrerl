@@ -181,7 +181,37 @@ section .text
         ; r9 = pointer to right item
         ; [rsp + 32] = size of items in bytes
         .swap:
+            cmp [rsp + 32], 1
+            jz .byte
+            cmp [rsp + 32], 2
+            jz .word
+            cmp [rsp + 32], 4
+            jz .dword
+            cmp [rsp + 32], 8
+            jz .qword
+
+            .byte:
+                mov byte [rdx], r8
+                mov byte [r9], rcx
+                jmp .end
             
+            .word:
+                mov word [rdx], r8
+                mov word [r9], rcx
+                jmp .end
+            
+            .dword:
+                mov dword [rdx], r8
+                mov dword [r9], rcx
+                jmp .end
+
+            .qword:
+                mov qword [rdx], r8
+                mov qword [r9], rcx
+                jmp .end
+
+            .end:
+                ret
 
         .end:
             add rsp, 40
