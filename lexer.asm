@@ -25,26 +25,32 @@ section .text
     ; function - tokenises the source code (duh), with the symbol table 
     ; rcx = pointer to filepath
     TokeniseSourceCode:
-        ; read many chunks
-        ; 
         sub rsp, 40
 
         call OpenFile
         cmp rax, -1
-        jz IdentifyError
+        jz .generalError
 
         .parse:
             call ReadChunk
             cmp dword [bytesRead], 0
             jz .end
+
             cmp eax, 0
             jz .readError
-            jmp .parse
+
+            .tokeniseChunk:
+                jz .parse
+                jmp .tokeniseChunk
         
         .generalError:
-            call CloseFile
             call IdentifyError
-            
+            push rbx
+            mov rbx, rax
+            call CloseFile
+            mov rax, rbx
+            pop rbx
+
             add rsp, 40
             ret
 
@@ -56,6 +62,7 @@ section .text
 
         .end:
             call CloseFile
+            mov rax, 0
 
             add rsp, 40
             ret
@@ -70,13 +77,13 @@ section .text
         cmp eax, 3
         jz .file_not_found
 
-        .file_not_found:
-            mov rax, -2
-            jmp .end
-
         .end:
             add rsp, 40
             ret
+
+        .file_not_found:
+            mov rax, -2
+            jmp .end
 
     ; function - opens a file and saves the file handle to memory
     ; rcx = file path
