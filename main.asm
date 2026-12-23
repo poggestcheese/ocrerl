@@ -35,17 +35,35 @@ section .text
         call TokeniseSourceCode
 
         lea rcx, [tokens]
+        call Print
+
         add rsp, 40
         call ExitProcess
 
     ; function - finds the length of a null-terminated buffer
     ; rcx = pointer to buffer
-    find_length:
+    ; rdx = number of bytes each item occupies in memory
+    ; returns length in rax
+    FindLength:
+        mov rax, 0
+        .loop:
+            mov r8, [rcx]
+            cmp r8, 0
+            jz .end_loop
+            inc rax
+            add rcx, rdx
+            jmp .loop
+        .end_loop:
+            ret
 
     ; procedure - converts an integer to ascii, saves it to ascii_string variable in memory
     ; rcx = integer
-    convert_integer_to_ascii:
+    ConvertIntegerToASCII:
+    
+    ; procedure - reverses a provided buffer and saves it to memory
+    ; rcx = pointer to a buffer to be reversed
+    ReverseBuffer:
     
     ; procedure - prints something to console
     ; rcx = pointer to the string to be printed
-    print:
+    Print:
