@@ -225,7 +225,7 @@ section .text
     ; function - decides whether to continue or end a token
     ; rcx = ASCII type (from GetASCIIType)
     ; rdx = current token type
-    ; r8 = if current token is a string, the start speech mark type
+    ; r8 = if current token is a string, the start speech mark type (1 for single, 2 for double)
     ; returns 0 if you should end, 1 if you should continue in rax
     DecideToken:
         ; TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_OTHERSYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE equ 0x0A
@@ -238,42 +238,73 @@ section .text
 
         .none:
             ; advance: space
-            ; end: literally everything else
-            jmp .end
+            cmp rcx, 0
+            jz .continueToken
+            
+            jmp .endToken
         
         .ident:
-            ; advance: nothing
-            ; end: everything
-            jmp .end
+            ; advance: letters, numbers, underscores
+            cmp rcx, 1
+            jz .continueToken
+            cmp rcx, 2
+            jz .continueToken
+            cmp rcx, 10
+            jz .continueToken
+
+            jmp .endToken
         
         .str:
-            ; advance: everything except for cr, lf and the start type of speech mark
-            ; end: the specific speech mark that started the string
-            jmp .end
+            ; advance: everything except for cr and lf and the start type of speech mark
+            cmp rcx, 7
+            jz .endToken
+            cmp rcx, 8
+            jz .endToken
+
+            cmp r8, 2
+            jz .compareDoubleQuote
+
+            .compareSingleQuote:
+                cmp rcx, 5
+                jz .endToken
+                jmp .continueToken
+            
+            .compareDoubleQuote:
+                cmp rcx, 4
+                jz .endToken
+                jmp .continueToken
         
         .int:
-            jmp .end
+            ; advance: numbers
+            cmp rcx, 1
+            jz .continueToken
+            jmp .endToken
 
         .float:
-            jmp .end
+            ; advance: numbers
+            cmp rcx, 1
+            jz .continueToken
+            jmp .endToken
         
         .newl:
-            jmp .end
+            ; advance: lf
+            cmp rcx, 8
+            jz .continueToken
+            jmp .endToken
         
         .symb:
-            jmp .end
+            ; advance: none
+            jmp .endToken
 
         .comm:
-            jmp .end
-        
-        .indent:
-            jmp .end
-        
-        .dedent:
-            jmp .end
+            ; advance: any, except for cr
+            cmp rcx, 7
+            jz .endToken
+            jmp .continueToken
         
         .eof:
-            jmp .end
+            ; advance: none
+            jmp .endToken
             
         .lookupTable:
             dq .none, .ident, .str, .int, .float, .newl, .symb, .comm, .indent, .dedent, .eof
