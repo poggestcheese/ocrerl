@@ -13,11 +13,22 @@ section .data
     OPEN_EXISTING equ 3
     FILE_ATTRIBUTE_NORMAL equ 0x80
     bytesToRead equ 4096
+    TOKEN_NONE equ 0x00
+    TOKEN_IDENTIFIER equ 0x01
+    TOKEN_STRING equ 0x02
+    TOKEN_INTEGER equ 0x03
+    TOKEN_FLOAT equ 0x04
+    TOKEN_NEWLINE equ 0x05
+    TOKEN_OPERATOR equ 0x06
+    TOKEN_OTHERSYMBOL equ 0x07
+    TOKEN_COMMENT equ 0x08
+    TOKEN_ENDOFFILE equ 0x09
 
 section .bss
     file_handle resq 1
     file_buffer resb bytesToRead
     bytesRead resd 1
+    tokens resb Token_size * 4096
 
 section .text
     global TokeniseSourceCode
@@ -25,53 +36,96 @@ section .text
     ; function - tokenises the source code (duh), with the symbol table 
     ; rcx = pointer to filepath
     TokeniseSourceCode:
-        sub rsp, 40
+        push rbx ; error code
+        push r12
+        push r13
+        push r14
+        push r15
+        sub rsp, 32
 
         call OpenFile
         cmp rax, -1
         jz .generalError
 
+        mov r12, 0
+        mov r13, 0
+        mov r14, 0
+
         .parse:
             call ReadChunk
-            cmp dword [bytesRead], 0
-            jz .end
 
             cmp eax, 0
             jz .readError
 
-            mov rax, 0 ; current offset from the start of file_buffer
-            lea rcx, [file_buffer]
+            cmp dword [bytesRead], 0
+            jz .end
+
+            mov eax, 0 ; current offset pointer from the start of file_buffer
+            lea rcx, [file_buffer] ; pointer to the start of file_buffer
 
             .tokeniseChunk:
-                cmp rax, dword [bytesRead]
+                cmp eax, dword [bytesRead]
                 jz .parse
 
-                ; symbol table?
+                ; move the pointer to the end of each token
+                ; save type of token to r12
+                ; save length of token to r13, to be incremented with each increment of eax and reset with the setting of a new token
+                ; save start pointer of token to r14
+                ; if r12 = closing symbol (save specific symbol ascii) e.g. speech marks, move pointer by 1 until the same symbol is found then increment by 1 again
+                ; if r12 = any other symbol, move pointer by 1
+                ; if r12 = number, move pointer by 1 until non number reached, then change r12 to new type
+                ; if r12 = letter, move pointer by 1 until non letter/number/underscore reached, then change r12 to new type
+                ; whitespace = move until not whitespace
+                ; if it ends mid token call .parse again, shld pick up again since used non volatile registers
 
+                ; save to rdx the value of the character (ascii)
+                ; check if the ascii is a number (48-57 inclusive)
+                ; if so check if the current token type is identifier or number
+                ; 
+
+                mov 
+                
+                mov rdx, [rcx + eax]
+                
                 jmp .tokeniseChunk
         
         .generalError:
             call IdentifyError
-            push rbx
+
             mov rbx, rax
             call CloseFile
             mov rax, rbx
-            pop rbx
 
-            add rsp, 40
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            pop rbx
+            add rsp, 32
             ret
 
         .readError:
             call CloseFile
             mov rax, -2
-            add rsp, 40
+
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            pop rbx
+            add rsp, 32
             ret
 
         .end:
             call CloseFile
             mov rax, 0
 
-            add rsp, 40
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            pop rbx
+            add rsp, 32
             ret
     
     ; function - identifies the specific error after one occurs and sends a specific code to be branched and sent to main.asm later
