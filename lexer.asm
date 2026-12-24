@@ -22,7 +22,7 @@ section .rdata
     
     GetASCIIType:
         ascii_lookup:
-            
+            db 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 8, 11, 11, 7, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 3, 4, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 6, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 10, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 11      
 
 section .data
     GENERIC_READ equ 0x80000000
@@ -204,6 +204,17 @@ section .text
     
     ; function - returns a number corresponding to the type of character it is
     ; rcx = ascii number
-    ; returns 0 for whitespace, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for operator, 11 for underscore, 12 for invalid character in rax
+    ; returns 0 for whitespace, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for underscore, 11 for invalid character in rax
     GetASCIIType:
-        ret
+        cmp rcx, 127
+        ja .invalid
+
+        lea rdx, [.ascii_lookup]
+        movzx eax, byte [rcx + rdx]
+        jmp .end
+
+        .invalid:
+            mov rax, 11
+        
+        .end:
+            ret
