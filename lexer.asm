@@ -7,6 +7,19 @@ struc Token
     .pointer: resq 1 ; start pointer relative to file_buffer of the token
 endstruc
 
+section .rdata
+    token_lookup:
+        dq .none
+        dq .ident
+        dq .str
+        dq .int
+        dq .float
+        dq .newl
+        dq .op
+        dq .symbol
+        dq .comment
+        dq .eof
+
 section .data
     GENERIC_READ equ 0x80000000
     FILE_SHARE_READ equ 1
@@ -63,7 +76,7 @@ section .text
             mov eax, 0 ; current offset pointer from the start of file_buffer
             lea rcx, [file_buffer] ; pointer to the start of file_buffer
 
-            .tokeniseChunk:
+            .checkChunk:
                 cmp eax, dword [bytesRead]
                 jz .parse
 
@@ -79,15 +92,42 @@ section .text
                 ; if it ends mid token call .parse again, shld pick up again since used non volatile registers
 
                 ; save to rdx the value of the character (ascii)
-                ; check if the ascii is a number (48-57 inclusive)
-                ; if so check if the current token type is identifier or number
-                ; 
-
-                mov 
-                
-                mov rdx, [rcx + eax]
-                
-                jmp .tokeniseChunk
+                ; check the ascii's type, then jump to its corresponding function using lookup table
+                mov edx, eax
+                movzx edx, byte [rdx + rcx]
+                lea r8, [token_lookup]
+                jmp qword [r8 + rdx * 8]
+            
+            .none:
+                ; no current token, assign a new one based on the ascii
+                ; call nextchunk
+            
+            .ident:
+                ; current token is an identifier
+                ; check ascii is number, letter, or underscore then continue (nextChar)
+                ; if it isn't, jump to end current token
+                cmp rdx, 48
+            
+            .str:
+                ; current token is a string
+                ; check ascii is not a speech mark then continue (nextChar)
+                ; if it is a speech mark jump to end current token
+            
+            .int:
+                ; current token is an integer
+                ; check ascii is a digit then continue (nextChar)
+                ; if it isn't jump to end current token
+            
+            .float:
+                ; current token is a float
+                ; this one is complex because of the dot but ill figure it out
+            
+            .nextChar:
+                ; increment length, eax, the works
+            
+            .endCurrentToken:
+                ; add the token struc to the tokens buffer
+                ; reset all registers   
         
         .generalError:
             call IdentifyError
@@ -117,6 +157,7 @@ section .text
             ret
 
         .end:
+            ; check if token type is a string, if so throw a syntax error (since it is unclosed)
             call CloseFile
             mov rax, 0
 
@@ -178,7 +219,7 @@ section .text
 
         add rsp, 40
         ret
-    
+
     ; procedure - closes file handle
     CloseFile:
         sub rsp, 40
