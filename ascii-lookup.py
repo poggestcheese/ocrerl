@@ -1,6 +1,6 @@
 asciiTable = [11 for x in range(128)]
 
-# 0 for whitespace /
+# 0 for space /
 # 1 for digit /
 # 2 for letter /
 # 3 for other symbol /
@@ -12,6 +12,7 @@ asciiTable = [11 for x in range(128)]
 # 9 for slash /
 # 10 for underscore /
 # 11 for invalid character in rax /
+# 12 for tab /
 
 for i in range(48, 58):
     asciiTable[i] = 1
@@ -34,7 +35,7 @@ for i in range(91, 97):
 for i in range(123, 127):
     asciiTable[i] = 3
 
-asciiTable[9] = 0
+asciiTable[9] = 12
 asciiTable[10] = 8
 asciiTable[13] = 7
 asciiTable[32] = 0

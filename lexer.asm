@@ -8,20 +8,8 @@ struc Token
 endstruc
 
 section .rdata
-    TokeniseSourceCode:
-        token_lookup:
-            dq .none
-            dq .ident
-            dq .str
-            dq .int
-            dq .float
-            dq .newl
-            dq .symbol
-            dq .comment
-            dq .eof
-    
     GetASCIIType:
-        ascii_lookup:
+        .ascii_lookup:
             db 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 8, 11, 11, 7, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 3, 4, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 6, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 10, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 11      
 
 section .data
@@ -36,10 +24,11 @@ section .data
     TOKEN_INTEGER equ 0x03
     TOKEN_FLOAT equ 0x04
     TOKEN_NEWLINE equ 0x05
-    TOKEN_OPERATOR equ 0x06
-    TOKEN_OTHERSYMBOL equ 0x07
-    TOKEN_COMMENT equ 0x08
-    TOKEN_ENDOFFILE equ 0x09
+    TOKEN_OTHERSYMBOL equ 0x06
+    TOKEN_COMMENT equ 0x07
+    TOKEN_INDENT equ 0x08
+    TOKEN_DEDENT equ 0x09
+    TOKEN_ENDOFFILE equ 0x0A
 
 section .bss
     file_handle resq 1
@@ -59,7 +48,7 @@ section .text
         push r14 ; token start pointer
         push r15 ; current offset pointer from the start of file_buffer
         push rbp ; start of file_buffer pointer
-        push rsi
+        push rsi ; current offset pointer from the start of the file itself
         push rdi
         sub rsp, 40
 
@@ -85,15 +74,15 @@ section .text
             jz .end
 
             lea rbp, [file_buffer] ; pointer to the start of file_buffer
-            mov r15, 0
+            mov r15d, 0
 
             .checkChunk:
-                cmp r15, dword [bytesRead]
+                cmp r15d, dword [bytesRead]
                 jz .parse
 
                 ; move the pointer to the end of each token
                 ; save type of token to r12
-                ; save length of token to r13, to be incremented with each increment of r15 and reset with the setting of a new token
+                ; save length of token to r13, to be incremented with each increment of r15d and reset with the setting of a new token
                 ; save start pointer of token to r14
                 ; if r12 = closing symbol (save specific symbol ascii) e.g. speech marks, move pointer by 1 until the same symbol is found then increment by 1 again
                 ; if r12 = any other symbol, move pointer by 1
@@ -107,6 +96,21 @@ section .text
                 mov cl, byte [rbp + r15]
                 movzx ecx, cl
                 call GetASCIIType
+
+                ; now check the current token type in r12, and decide whether to end the token or to continue on the same one
+                mov rcx, rax
+                mov rdx, r12
+                call DecideToken
+
+                cmp rax, 0
+                jz .endToken
+                cmp rax, 1
+                jz .continueToken
+
+                .endToken:
+                    call EndToken
+
+                .continueToken:
         
         .generalError:
             call IdentifyError
@@ -204,7 +208,7 @@ section .text
     
     ; function - returns a number corresponding to the type of character it is
     ; rcx = ascii number
-    ; returns 0 for whitespace, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for underscore, 11 for invalid character in rax
+    ; returns 0 for space, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for underscore, 11 for invalid character in rax, 12 for tab
     GetASCIIType:
         cmp rcx, 127
         ja .invalid
@@ -218,3 +222,16 @@ section .text
         
         .end:
             ret
+    
+    ; function - decides whether to continue or end a token
+    ; rcx = ASCII type (from GetASCIIType)
+    ; rdx = current token type
+    ; returns 0 if you should end, 1 if you should continue in rax
+    DecideToken:
+        cmp rcx, 0
+        
+        ret
+
+    ; procedure - ends the current token
+    EndToken:
+        ret
