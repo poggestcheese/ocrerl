@@ -8,9 +8,8 @@ struc Token
 endstruc
 
 section .rdata
-    GetASCIIType:
-        .ascii_lookup:
-            db 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 8, 11, 11, 7, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 3, 4, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 6, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 10, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 11      
+    ascii_lookup:
+        db 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 8, 11, 11, 7, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 3, 4, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 6, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 10, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 11      
 
 section .data
     GENERIC_READ equ 0x80000000
@@ -49,7 +48,7 @@ section .text
         push r15 ; current offset pointer from the start of file_buffer
         push rbp ; start of file_buffer pointer
         push rsi ; current offset pointer from the start of the file itself
-        push rdi
+        push rdi ; for strings, the type of speech mark used
         sub rsp, 40
 
         xor rbx, rbx
@@ -213,7 +212,7 @@ section .text
         cmp rcx, 127
         ja .invalid
 
-        lea rdx, [.ascii_lookup]
+        lea rdx, [ascii_lookup]
         movzx eax, byte [rcx + rdx]
         jmp .end
 
@@ -226,23 +225,30 @@ section .text
     ; function - decides whether to continue or end a token
     ; rcx = ASCII type (from GetASCIIType)
     ; rdx = current token type
+    ; r8 = if current token is a string, the start speech mark type
     ; returns 0 if you should end, 1 if you should continue in rax
     DecideToken:
         ; TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_OTHERSYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE equ 0x0A
         mov rax, rdx
-        mov r8, 8
-        mul r8
-        lea r8, [.lookupTable]
-        add r8, rax
-        jmp [r8]
+        mov r9, 8
+        mul r9
+        lea r9, [.lookupTable]
+        add r9, rax
+        jmp [r9]
 
         .none:
+            ; advance: space
+            ; end: literally everything else
             jmp .end
         
-        .indent:
+        .ident:
+            ; advance: nothing
+            ; end: everything
             jmp .end
         
         .str:
+            ; advance: everything except for cr, lf and the start type of speech mark
+            ; end: the specific speech mark that started the string
             jmp .end
         
         .int:
@@ -272,7 +278,12 @@ section .text
         .lookupTable:
             dq .none, .ident, .str, .int, .float, .newl, .symb, .comm, .indent, .dedent, .eof
 
-        .end:
+        .endToken:
+            mov rax, 0
+            ret
+        
+        .continueToken:
+            mov rax, 1
             ret
 
     ; procedure - ends the current token
