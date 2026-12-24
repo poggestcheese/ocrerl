@@ -50,39 +50,45 @@ section .text
     ; rcx = pointer to filepath
     TokeniseSourceCode:
         push rbx ; error code
-        push r12
-        push r13
-        push r14
-        push r15
-        sub rsp, 32
+        push r12 ; token type
+        push r13 ; token length
+        push r14 ; token start pointer
+        push r15 ; current offset pointer from the start of file_buffer
+        push rbp ; start of file_buffer pointer
+        push rsi
+        push rdi
+        sub rsp, 40
+
+        xor rbx, rbx
+        xor r12, r12
+        xor r13, r13
+        xor r14, r14
+        xor r15, r15
+        xor rbp, rbp
+        xor rsi, rsi
+        xor rdi, rdi
 
         call OpenFile
         cmp rax, -1
         jz .generalError
 
-        mov r12, 0
-        mov r13, 0
-        mov r14, 0
-
         .parse:
             call ReadChunk
-
             cmp eax, 0
             jz .readError
 
             cmp dword [bytesRead], 0
             jz .end
 
-            mov eax, 0 ; current offset pointer from the start of file_buffer
-            lea rcx, [file_buffer] ; pointer to the start of file_buffer
+            lea rbp, [file_buffer] ; pointer to the start of file_buffer
 
             .checkChunk:
-                cmp eax, dword [bytesRead]
+                cmp r15, dword [bytesRead]
                 jz .parse
 
                 ; move the pointer to the end of each token
                 ; save type of token to r12
-                ; save length of token to r13, to be incremented with each increment of eax and reset with the setting of a new token
+                ; save length of token to r13, to be incremented with each increment of r15 and reset with the setting of a new token
                 ; save start pointer of token to r14
                 ; if r12 = closing symbol (save specific symbol ascii) e.g. speech marks, move pointer by 1 until the same symbol is found then increment by 1 again
                 ; if r12 = any other symbol, move pointer by 1
@@ -93,8 +99,8 @@ section .text
 
                 ; save to rdx the value of the character (ascii)
                 ; check the ascii's type, then jump to its corresponding function using lookup table
-                mov edx, eax
-                movzx edx, byte [rdx + rcx]
+                mov rdx, r15
+                movzx edx, byte [rdx + rbp]
                 lea r8, [token_lookup]
                 jmp qword [r8 + rdx * 8]
             
@@ -136,37 +142,29 @@ section .text
             call CloseFile
             mov rax, rbx
 
-            pop r15
-            pop r14
-            pop r13
-            pop r12
-            pop rbx
-            add rsp, 32
-            ret
+            jmp .endFunction
 
         .readError:
             call CloseFile
             mov rax, -2
-
-            pop r15
-            pop r14
-            pop r13
-            pop r12
-            pop rbx
-            add rsp, 32
-            ret
+            jmp .endFunction
 
         .end:
             ; check if token type is a string, if so throw a syntax error (since it is unclosed)
             call CloseFile
             mov rax, 0
-
+            jmp .endFunction
+        
+        .endFunction:
+            pop rdi
+            pop rsi
+            pop rbp
             pop r15
             pop r14
             pop r13
             pop r12
             pop rbx
-            add rsp, 32
+            add rsp, 40
             ret
     
     ; function - identifies the specific error after one occurs and sends a specific code to be branched and sent to main.asm later
