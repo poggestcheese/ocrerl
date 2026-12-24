@@ -120,6 +120,7 @@ section .text
 
         .end:
             ; check if token type is a string, if so throw a syntax error (since it is unclosed)
+            ; otherwise, add an EOF token
             call CloseFile
             mov rax, 0
             jmp .endFunction
@@ -197,4 +198,76 @@ section .text
         add rsp, 40
         ret
     
+    ; function - returns a number corresponding to the type of character it is
+    ; rcx = ascii number
+    ; returns 0 for whitespace, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for operator, 11 for underscore, 12 for invalid character in rax
     GetASCIIType:
+        mov rax, 7
+        cmp rcx, 10
+        jz .end
+
+        mov rax, 6
+        cmp rcx, 13
+        jz .end
+
+        mov rax, 0
+        cmp rcx, 9
+        jz .end
+        cmp rcx, 32
+        jz .end
+
+        mov rax, 11
+        cmp rcx, 32
+        jna .end
+
+        mov rax, 4
+        cmp rcx, 34
+        jz .end
+        cmp rcx, 39
+        jz .end
+
+        mov rax, 5
+        cmp rcx, 46
+        jz .end
+
+        mov rax, 8
+        cmp rcx, 47
+        jz .end
+
+        mov rax, 10
+        cmp rcx, 95
+        jz .end
+
+        mov rax, 3
+        cmp rcx, 48
+        jb .end
+
+        mov rax, 1
+        cmp rcx, 58
+        jb .end
+
+        mov rax, 3
+        cmp rcx, 65
+        jb .end
+
+        mov rax, 2
+        cmp rcx, 91
+        jb .end
+
+        mov rax, 3
+        cmp rcx, 97
+        jb .end
+
+        mov rax, 2
+        cmp rcx, 123
+        jb .end
+
+        mov rax, 3
+        cmp rcx, 128
+        jb .end
+
+        mov rax, 11
+        jmp .end
+        
+        .end:
+            ret
