@@ -228,9 +228,52 @@ section .text
     ; rdx = current token type
     ; returns 0 if you should end, 1 if you should continue in rax
     DecideToken:
-        cmp rcx, 0
+        ; TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_OTHERSYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE equ 0x0A
+        mov rax, rdx
+        mov r8, 8
+        mul r8
+        lea r8, [.lookupTable]
+        add r8, rax
+        jmp [r8]
+
+        .none:
+            jmp .end
         
-        ret
+        .indent:
+            jmp .end
+        
+        .str:
+            jmp .end
+        
+        .int:
+            jmp .end
+
+        .float:
+            jmp .end
+        
+        .newl:
+            jmp .end
+        
+        .symb:
+            jmp .end
+
+        .comm:
+            jmp .end
+        
+        .indent:
+            jmp .end
+        
+        .dedent:
+            jmp .end
+        
+        .eof:
+            jmp .end
+            
+        .lookupTable:
+            dq .none, .ident, .str, .int, .float, .newl, .symb, .comm, .indent, .dedent, .eof
+
+        .end:
+            ret
 
     ; procedure - ends the current token
     EndToken:
