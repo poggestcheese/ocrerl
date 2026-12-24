@@ -34,6 +34,7 @@ section .bss
     file_buffer resb bytesToRead
     bytesRead resd 1
     tokens resb Token_size * 4096
+    tokens_nextFree resq 1
 
 section .text
     global TokeniseSourceCode
@@ -107,9 +108,40 @@ section .text
                 jz .continueToken
 
                 .endToken:
-                    call EndToken
+                    ; the current value at the pointer doesn't match the token type
+                    ; add all the fields to the tokens buffer
+                    lea rcx, [tokens]
+                    mov rdx, [tokens_nextFree]
+                    add rcx, rdx
+
+                    mov rax, r12
+                    mov dword [rcx + Token.type], eax
+                    mov rax, r13
+                    mov dword [rcx + Token.length], eax
+                    mov rax, r14
+                    mov qword [rcx + Token.pointer], eax
+
+                    ; reset all token-related variables
+                    xor r12, r12
+                    xor r13, r13
+                    xor r14, r14
+
+                    ; start a new token
+                    mov r12, ; whatever token_type was i forgot
+                    mov r13, 1
+                    mov r14, rsi
+                    
+                    ; reprocess without incrementing
+                    jmp .checkChunk
 
                 .continueToken:
+                    ; increment the stuff, check if its a dot then change to float
+                    inc r15
+                    inc r13
+                    inc rsi
+                    cmp rcx, 6
+                    mov r12, 0x04
+                    jmp .checkChunk
         
         .generalError:
             call IdentifyError
@@ -316,7 +348,3 @@ section .text
         .continueToken:
             mov rax, 1
             ret
-
-    ; procedure - ends the current token
-    EndToken:
-        ret

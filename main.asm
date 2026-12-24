@@ -29,6 +29,7 @@ section .bss
 
 section .text
     global main
+    global AppendToBuffer
     main:
         sub rsp, 32
 
