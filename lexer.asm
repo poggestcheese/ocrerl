@@ -61,6 +61,9 @@ section .text
         xor rsi, rsi
         xor rdi, rdi
 
+        mov rax, 0
+        mov qword [tokens_nextFree], rax
+
         call OpenFile
         cmp rax, -1
         jz .generalError
@@ -107,31 +110,10 @@ section .text
                 cmp rax, 1
                 jz .continueToken
 
-                .endToken:
-                    ; the current value at the pointer doesn't match the token type
-                    ; add all the fields to the tokens buffer
-                    lea rcx, [tokens]
-                    mov rdx, [tokens_nextFree]
-                    add rcx, rdx
-
-                    mov rax, r12
-                    mov dword [rcx + Token.type], eax
-                    mov rax, r13
-                    mov dword [rcx + Token.length], eax
-                    mov rax, r14
-                    mov qword [rcx + Token.pointer], eax
-
-                    ; reset all token-related variables
-                    xor r12, r12
-                    xor r13, r13
-                    xor r14, r14
-
-                    ; start a new token
+                .startToken:
                     mov r12, ; whatever token_type was i forgot
                     mov r13, 1
                     mov r14, rsi
-                    
-                    ; reprocess without incrementing
                     jmp .checkChunk
 
                 .continueToken:
@@ -142,6 +124,33 @@ section .text
                     cmp rcx, 6
                     mov r12, 0x04
                     jmp .checkChunk
+
+                .endToken:
+                    ; the current value at the pointer doesn't match the token type
+                    ; add all the fields to the tokens buffer
+                    lea rcx, [tokens]
+                    mov rdx, [tokens_nextFree]
+                    add rcx, rdx
+
+                    ; add to tokens buffer
+                    mov rax, r12
+                    mov dword [rcx + Token.type], eax
+                    mov rax, r13
+                    mov dword [rcx + Token.length], eax
+                    mov rax, r14
+                    mov qword [rcx + Token.pointer], rax
+
+                    ; increment nextFree
+                    mov rax, [tokens_nextFree]
+                    add rax, Token_size
+                    mov qword [tokens_nextFree], rax
+
+                    ; reset all token-related variables
+                    xor r12, r12
+                    xor r13, r13
+                    xor r14, r14
+
+                    jmp .startToken
         
         .generalError:
             call IdentifyError
