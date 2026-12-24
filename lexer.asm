@@ -4,7 +4,7 @@ extern CreateFileA, ReadFile, CloseHandle, GetLastError
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
     .length: resd 1 ; length of the token
-    .pointer: resq 1 ; start pointer relative to file_buffer of the token
+    .pointer: resq 1 ; start pointer relative to the file of the token
 endstruc
 
 section .rdata
@@ -81,6 +81,7 @@ section .text
             jz .end
 
             lea rbp, [file_buffer] ; pointer to the start of file_buffer
+            mov r15, 0
 
             .checkChunk:
                 cmp r15, dword [bytesRead]
@@ -97,43 +98,11 @@ section .text
                 ; whitespace = move until not whitespace
                 ; if it ends mid token call .parse again, shld pick up again since used non volatile registers
 
-                ; save to rdx the value of the character (ascii)
-                ; check the ascii's type, then jump to its corresponding function using lookup table
-                mov rdx, r15
-                movzx edx, byte [rdx + rbp]
-                lea r8, [token_lookup]
-                jmp qword [r8 + rdx * 8]
-            
-            .none:
-                ; no current token, assign a new one based on the ascii
-                ; call nextchunk
-            
-            .ident:
-                ; current token is an identifier
-                ; check ascii is number, letter, or underscore then continue (nextChar)
-                ; if it isn't, jump to end current token
-                cmp rdx, 48
-            
-            .str:
-                ; current token is a string
-                ; check ascii is not a speech mark then continue (nextChar)
-                ; if it is a speech mark jump to end current token
-            
-            .int:
-                ; current token is an integer
-                ; check ascii is a digit then continue (nextChar)
-                ; if it isn't jump to end current token
-            
-            .float:
-                ; current token is a float
-                ; this one is complex because of the dot but ill figure it out
-            
-            .nextChar:
-                ; increment length, eax, the works
-            
-            .endCurrentToken:
-                ; add the token struc to the tokens buffer
-                ; reset all registers   
+                ; save to rcx the value of the character (ascii)
+                ; check the ascii's type
+                mov cl, byte [rbp + r15]
+                movzx ecx, cl
+                call GetASCIIType
         
         .generalError:
             call IdentifyError
@@ -227,3 +196,5 @@ section .text
 
         add rsp, 40
         ret
+    
+    GetASCIIType:
