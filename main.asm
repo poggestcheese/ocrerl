@@ -403,20 +403,39 @@ section .text
         
         .filterSpeechMarks:
             lea rax, [filepath]
+            mov rcx, [rax]
 
-            .speechLoop:
+            cmp rcx, 34
+            jnz .end
+
+            ; move all letters to the left by 1 then delete the last one and move the nextFree pointer to the left by 2
+            .shiftLoop:
                 lea rcx, [filepath]
                 sub rcx, rax
                 neg rcx
                 cmp rcx, [filepath_nextFree]
-                jz .end
-
-                mov rcx, [rax]
-                cmp 
+                jz .moveNextFree
 
                 inc rax
-                jmp .speechLoop
-        
+                mov rcx, [rax]
+                dec rax
+                mov byte [rax], rcx
+                inc rax
+                jmp .shiftLoop
+            
+        .moveNextFree:
+            ; next free now points to the 2nd free slot
+            mov rcx, [filepath_nextFree]
+            sub rcx, 2
+            mov qword [filepath_nextFree], rcx
+
+            ; now delete the speech mark in the place the nextfree will pont to
+            lea rax, [filepath]
+            add rax, rcx
+            mov byte [rax], 0
+
+            jmp .end
+
         .end:
             sub rsp, 32
             pop rbx
