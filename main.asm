@@ -15,6 +15,8 @@ default rel
 extern GetStdHandle
 extern WriteConsoleA
 extern TokeniseSourceCode
+extern tokens
+extern tokens_nextFree
 extern ExitProcess
 extern Sleep
 
@@ -40,9 +42,6 @@ section .data
 section .bss
     filepath resb 260
     stdout_handle resq 1
-    tokens resb 4096
-    token_pointers resd 4096
-    token_lengths resb 4096
     ascii_string resb 4096
     ascii_string_nextFree resq 1
 

@@ -71,7 +71,7 @@ section .text
 
         call OpenFile
         cmp rax, -1
-        jz .unclosableError
+        jz .unclosableUnidentifiableError
 
         xor rbx, rbx
         xor rbp, rbp
@@ -172,7 +172,6 @@ section .text
                         jmp .continueStartToken
 
                 .continueToken:
-                    inc rbp
                     inc rsi
                     inc rdi
                     jmp .loop
@@ -364,7 +363,7 @@ section .text
     ; r8d = token length
     ; returns -1 if buffer is full
     AddToken:
-        cmp [tokens_nextFree], 4096 * Token_size
+        cmp qword [tokens_nextFree], 4096 * Token_size
         jae .fullError
 
         lea rax, [tokens]
