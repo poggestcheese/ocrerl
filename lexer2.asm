@@ -54,7 +54,7 @@ section .text
         ; symbol = any other symbol
         ; comment = slash (only set this as token type if the character before was also a slash, so check if current token type is symbol, then check the character start pointer in file, only change if those parameters met)
         ; eof = no more bytes left to read
-        ; throw syntax error if current token is identifier or string
+        ; throw syntax error if current token is string
         ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
         
         push rbx
@@ -69,10 +69,33 @@ section .text
 
         call OpenFile
         cmp rax, -1
-        jz .openError
+        jz .unclosableError
 
-        .openError:
+        .processChunk:
+            call ReadChunk
+            cmp rax, 0
+            jz .closableError
+
+            cmp dword [bytesRead], 0
+            jz .endOfFile
+
+        ; todo
+        .endOfFile:
+            ; check for unclosed string
+            ; add eof token
+            jmp .epilogue
+
+        .unclosableError:
             call IdentifyError
+            jmp .epilogue
+
+        .closableError:
+            call IdentifyError
+            mov rbx, rax
+
+            call CloseFile
+            mov rax, rbx
+
             jmp .epilogue
 
         .epilogue:
