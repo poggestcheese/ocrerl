@@ -6,7 +6,13 @@
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+      "args": ["short-sample.erl"],
       "cwd": "${fileDirname}",
+      "symbolSearchPath": "${fileDirname}",
+      "sourceFileMap": {
+        "/c": "C:\\",
+        "C:\\c": "C:\\"
+      },
       "preLaunchTask": "Build Win64 NASM"
     }
   ]
