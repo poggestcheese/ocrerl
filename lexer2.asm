@@ -107,6 +107,8 @@ section .text
                 ; if they match, make further checks on what to do (e.g. for integer, continue the token but for string check if the character matches the start quote mark then end token)
                 ; if mismatch, end current token and start a new one
 
+                ; add indents and dedent supports later
+
                 .tokenMatch:
                     ; for integer, continue token
                     ; for string, check if the character matches the same one in r12, then end token, if not continue token
@@ -117,6 +119,7 @@ section .text
                     ; for comment, the slash is part of the token so continue token
                     
                 .startToken:
+                    ; if its a string, also initialise r12
                     mov rax, r13
                     mov rcx, bytesToRead
                     mul rcx
@@ -130,16 +133,24 @@ section .text
                     jmp .loop
 
                 .continueToken:
+                    inc rsi
 
                 .endToken:
-                    ; add checks for if the current token type is float, and the character is integer (continue token)
-                    ; and if current token type is comment, and the character isn't new line (continue token)
-                    ; and if current token type is string (continue token)
-                    ; and if current token type is identifier and the character is digit (continue token)
-                    ; and if current token type is integer, and the character is float (continue token, but change token type to float)
-                    ; and if current token type is none (do not call addtoken)
-                    inc rsi
-                    mov r12, rax
+                    cmp rbx, TOKEN_STRING
+                    jz .continueToken
+                    cmp rbx, TOKEN_NONE
+                    jz .startToken
+                    cmp rbx, TOKEN_FLOAT
+                    jz .checkInt
+                    cmp rbx, TOKEN_IDENTIFIER
+                    jz .checkInt
+                    cmp rbx, TOKEN_COMMENT
+                    jz .checkNewLine
+                    cmp rbx, TOKEN_INTEGER
+                    jz .checkFloat
+
+                    .normal:
+                        mov r12, rax
 
                     mov ecx, ebx
                     mov rdx, rbp
@@ -149,6 +160,23 @@ section .text
                     cmp rax, -1
                     jz .closableIdentifiableError
                     jmp .startToken
+
+                    .checkInt:
+                        cmp r12, TOKEN_INTEGER
+                        jz .continueToken
+                        jmp .normal
+                    
+                    .checkNewLine:
+                        cmp r12, TOKEN_NEWLINE
+                        jnz .continueToken
+                        jmp .normal
+                    
+                    .checkFloat:
+                        cmp r12, TOKEN_FLOAT
+                        jnz .normal
+
+                        mov rbx, TOKEN_FLOAT
+                        jmp .continueToken
 
                 inc rdi
                 jmp .loop
