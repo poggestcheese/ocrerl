@@ -360,6 +360,7 @@ section .text
         mov al, byte [rcx]
         cmp al, 34
         jz .speechMark
+        jnz .notSpeechMark
 
         .speechMark:
             inc rcx
@@ -390,6 +391,8 @@ section .text
             .loop:
                 mov al, byte [rbx]
                 cmp al, 32
+                jz .filterSpeechMarks
+                cmp al, 0
                 jz .filterSpeechMarks
 
                 lea rcx, [filepath]
@@ -437,7 +440,7 @@ section .text
             jmp .end
 
         .end:
-            sub rsp, 32
+            add rsp, 32
             pop rbx
             ret
     
