@@ -87,9 +87,20 @@ section .text
             
             ; loop through each byte in file_buffer
             .loop:
+                cmp rdi, [bytesRead]
+                jz .processChunk
+
                 ; for first char, start a new token
                 ; identify the matching token type for this char
+                lea rcx, [file_buffer]
+                add rcx, rdi
+                movzx rcx, byte [rcx]
+                call IdentifyTokenType
+
                 ; 
+
+                inc rdi
+                jmp .loop
 
         ; todo
         .endOfFile:
@@ -215,7 +226,7 @@ section .text
     
     ; function - returns the token type a character would belong to
     ; rcx = ascii
-    ; returns the hex value of the token type
+    ; returns the hex value of the token type in rax
     IdentifyTokenType:
         lea rax, [.ascii_lookup]
         add rax, rcx
