@@ -42,6 +42,7 @@ section .data
 
 section .bss
     filepath resb 260
+    filepath_nextFree
     stdout_handle resq 1
     ascii_string resb 4096
     ascii_string_nextFree resq 1
@@ -351,37 +352,74 @@ section .text
     ; rcx = pointer to the start of a null terminated string
     ; rdx = pointer to the start of a buffer to store the argument in
     ParseConsoleArgument:
+        push rbx
+        sub rsp, 32
+
         ; if the first character is a speech mark, skip until speech mark
         ; if not, skip until space
-
-        mov rax, [rcx]
-        cmp rax, 34
+        mov al, byte [rcx]
+        cmp al, 34
         jz .speechMark
 
         .speechMark:
             inc rcx
-            mov rax, [rcx]
+            mov al, [rcx]
 
             mov rdx, 2
-            cmp rax, 34
+            cmp al, 34
             jz .parseArgs
 
             jmp .speechMark
         
         .notSpeechMark:
             inc rcx
-            mov rax, [rcx]
+            mov al, [rcx]
 
             mov rdx, 1
-            cmp rax, 32
+            cmp al, 32
             jz .parseArgs
 
-            jmp .speechMark
+            jmp .notSpeechMark
         
         .parseArgs:
             ; on speech mark, shift by 2 to find the start of args, on space shift by 1
+            add rcx, rdx
+            mov rbx, rcx
+            ; rbx contains mem location of start of args
+            ; go through each character until space is reached
+            .loop:
+                mov al, byte [rbx]
+                cmp al, 32
+                jz .filterSpeechMarks
+
+                lea rcx, [filepath]
+                lea rdx, [filepath_nextFree]
+                mov r8b, al
+                mov r9b, 1
+                call AppendToBuffer
+
+                inc rbx
+                jmp .loop
+        
+        .filterSpeechMarks:
+            lea rax, [filepath]
+
+            .speechLoop:
+                lea rcx, [filepath]
+                sub rcx, rax
+                neg rcx
+                cmp rcx, [filepath_nextFree]
+                jz .end
+
+                mov rcx, [rax]
+                cmp 
+
+                inc rax
+                jmp .speechLoop
         
         .end:
+            sub rsp, 32
+            pop rbx
             ret
     
     ; procedure - for debugging purposes
