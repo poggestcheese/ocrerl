@@ -184,7 +184,7 @@ section .text
                     cmp rbx, TOKEN_STRING
                     jz .continueToken
                     cmp rbx, TOKEN_NONE
-                    jz .startToken
+                    jz .firstToken
                     cmp rbx, TOKEN_FLOAT
                     jz .checkInt
                     cmp rbx, TOKEN_IDENTIFIER
@@ -222,6 +222,10 @@ section .text
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
+                
+                .firstToken:
+                    mov r12, rax
+                    jmp .startToken
 
         .endOfFile:
             ; check for unclosed string

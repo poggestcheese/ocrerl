@@ -12,6 +12,7 @@
 ; -100 = lexer error
 
 default rel
+extern GetCommandLineA
 extern GetStdHandle
 extern WriteConsoleA
 extern TokeniseSourceCode
@@ -51,8 +52,10 @@ section .text
     main:
         sub rsp, 40
 
-        ; filepath starts here and is null terminated under c runtime
-        mov rcx, [rdx + 8]
+        call GetCommandLineA
+        ; pointer to full command is now in rax
+
+        mov rcx, rax
         lea rdx, [filepath]
         call ParseConsoleArgument
 
@@ -348,15 +351,35 @@ section .text
     ; rcx = pointer to the start of a null terminated string
     ; rdx = pointer to the start of a buffer to store the argument in
     ParseConsoleArgument:
-        mov rax, 0
+        ; if the first character is a speech mark, skip until speech mark
+        ; if not, skip until space
 
-        .loop:
-            cmp byte [rcx + rax], 0
-            jz .end
-            mov r8b, [rcx + rax]
-            mov byte [rdx + rax], r8b
-            inc rax
-            jmp .loop
+        mov rax, [rcx]
+        cmp rax, 34
+        jz .speechMark
+
+        .speechMark:
+            inc rcx
+            mov rax, [rcx]
+
+            mov rdx, 2
+            cmp rax, 34
+            jz .parseArgs
+
+            jmp .speechMark
+        
+        .notSpeechMark:
+            inc rcx
+            mov rax, [rcx]
+
+            mov rdx, 1
+            cmp rax, 32
+            jz .parseArgs
+
+            jmp .speechMark
+        
+        .parseArgs:
+            ; on speech mark, shift by 2 to find the start of args, on space shift by 1
         
         .end:
             ret
@@ -392,7 +415,7 @@ section .text
             dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
         
         .end:
+            add rsp, 40
             pop rbp
             pop rbx
-            add rsp, 40
             ret

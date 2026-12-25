@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Win64 NASM",
+      "type": "shell",
+      "command": "call \"C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\main.asm\" -o \"${fileDirname}\\main.obj\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\lexer.asm\" -o \"${fileDirname}\\lexer.obj\" && link /DEBUG /SUBSYSTEM:CONSOLE /ENTRY:main \"${fileDirname}\\main.obj\" \"${fileDirname}\\lexer.obj\" kernel32.lib /OUT:\"${fileDirname}\\main.exe\"",
+      "options": {
+        "shell": {
+          "executable": "cmd.exe",
+          "args": ["/d", "/c"]
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}
