@@ -163,7 +163,7 @@ section .text
 
                     mov rbx, r12
                     mov rbp, rax
-                    mov rsi, 1
+                    mov rsi, 0
 
                     jmp .continueToken
 
@@ -246,6 +246,8 @@ section .text
 
             cmp rax, -1
             jz .closableIdentifiableError
+
+            call CloseFile
 
             jmp .epilogue
         

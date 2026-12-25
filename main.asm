@@ -49,7 +49,7 @@ section .text
     global main
     global AppendToBuffer
     main:
-        sub rsp, 32
+        sub rsp, 40
 
         ; filepath starts here and is null terminated under c runtime
         mov rcx, [rdx + 8]
@@ -68,7 +68,7 @@ section .text
         mov rcx, 1000
         call Sleep
 
-        add rsp, 32
+        add rsp, 40
         call ExitProcess
 
     ; function - finds the length of a null-terminated buffer
@@ -125,6 +125,7 @@ section .text
         
         .zero:
             mov byte [ascii_string], 48
+            mov byte [ascii_string_nextFree], 1
             jmp .end
 
         .end:
@@ -178,6 +179,7 @@ section .text
             ret
     
     ; procedure - reverses a provided buffer and saves it to memory
+    ; future - add branching for diff sizes
     ; rcx = pointer to a buffer to be reversed
     ; rdx = pointer to the buffer's nextFree pointer
     ; r8b = size of each item in bytes
@@ -361,18 +363,21 @@ section .text
     
     ; procedure - for debugging purposes
     PrintTokenBuffer:
-        lea rax, [tokens]
-        mov rcx, 0
+        push rbx
+        push rbp
+        lea rbx, [tokens]
+        mov rbp, 0
+        sub rsp, 40
 
         .loop:
-            cmp rcx, [tokens_nextFree]
+            cmp rbp, [tokens_nextFree]
             jz .end
 
-            mov rdx, rax
-            add rdx, rcx
+            mov rdx, rbx
+            add rdx, rbp
             mov eax, dword [rdx + Token.type]
 
-            mov rcx, 64
+            mov rcx, 8
             mul rcx
             lea rcx, [.tokenTypeLookup]
             add rcx, rax
@@ -380,11 +385,12 @@ section .text
 
             call Print
 
-            add rcx, Token_size
+            add rbp, Token_size
             jmp .loop
         
         .tokenTypeLookup:
-            dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
+            dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
         
         .end:
+            add rsp, 40
             ret
