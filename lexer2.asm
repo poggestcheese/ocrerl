@@ -146,14 +146,6 @@ section .text
                         jz .endToken
                         jmp .continueToken
                     
-                    .doubleDotSyntaxError:
-                        mov rax, -11
-                        jmp .closableIdentifiableError
-                    
-                    .lexerError:
-                        mov rax, -101
-                        jmp .closableIdentifiableError
-                    
                 .startToken:
                     ; if its a string, also initialise r12
                     cmp r14, 34
@@ -226,12 +218,47 @@ section .text
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
 
-        ; todo
         .endOfFile:
             ; check for unclosed string
             ; end the existing token
             ; add eof token
+            cmp rbx, TOKEN_STRING
+            jz .unclosedStringSyntaxError
+
+            mov ecx, ebx
+            mov rdx, rbp
+            mov r8d, esi
+            call AddToken
+
+            cmp rax, -1
+            jz .closableIdentifiableError
+
+            mov rax, r13
+            mov rcx, bytesToRead
+            mul rcx
+            add rax, rdi
+
+            mov ecx, TOKEN_EOF
+            mov rdx, rax
+            mov r8d, 1
+            call AddToken
+
+            cmp rax, -1
+            jz .closableIdentifiableError
+
             jmp .epilogue
+        
+        .unclosedStringSyntaxError:
+            mov rax, -12
+            jmp .closableIdentifiableError
+        
+        .doubleDotSyntaxError:
+            mov rax, -11
+            jmp .closableIdentifiableError
+                    
+        .lexerError:
+            mov rax, -101
+            jmp .closableIdentifiableError
 
         .unclosableUnidentifiableError:
             call IdentifyError
