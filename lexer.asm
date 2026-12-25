@@ -59,6 +59,8 @@ section .text
         ; throw syntax error if current token is string
         ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
         
+        mov qword [tokens_nextFree], 0
+
         push rbx ; current token type
         push rbp ; current token start pointer relative to file offset
         push rsi ; current token length

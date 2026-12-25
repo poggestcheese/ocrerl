@@ -392,5 +392,7 @@ section .text
             dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
         
         .end:
+            pop rbp
+            pop rbx
             add rsp, 40
             ret
