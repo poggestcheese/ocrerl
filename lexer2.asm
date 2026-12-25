@@ -1,0 +1,151 @@
+default rel
+extern CreateFileA, ReadFile, CloseHandle, GetLastError
+
+struc Token
+    .type: resd 1 ; hex value of the token (identifier, etc)
+    .pointer: resq 1 ; start pointer of the token relative to the file
+    .length: resd 1 ; length of the token
+endstruc
+
+section .data
+    GENERIC_READ equ 0x80000000
+    FILE_SHARE_READ equ 1
+    OPEN_EXISTING equ 3
+    FILE_ATTRIBUTE_NORMAL equ 0x80
+    bytesToRead equ 4096
+    TOKEN_NONE equ 0x00
+    TOKEN_IDENTIFIER equ 0x01
+    TOKEN_STRING equ 0x02
+    TOKEN_INTEGER equ 0x03
+    TOKEN_FLOAT equ 0x04
+    TOKEN_NEWLINE equ 0x05
+    TOKEN_SYMBOL equ 0x06
+    TOKEN_COMMENT equ 0x07
+    TOKEN_INDENT equ 0x08
+    TOKEN_DEDENT equ 0x09
+    TOKEN_ENDOFFILE equ 0x0A
+
+section .bss
+    file_handle resq 1
+    file_buffer resb bytesToRead
+    bytesRead resd 1
+    tokens resb Token_size * 4096
+    tokens_nextFree resq 1
+
+section .text
+    global TokeniseSourceCode
+
+    ; function - tokenises the source code (duh)
+    ; rcx = pointer to filepath
+    TokeniseSourceCode:
+        ; input = print("hello world" + 1 + 2.01) // comment
+        ; output = [TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_STRING] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_FLOAT] [TOKEN_SYMBOL] [TOKEN_COMMENT] [TOKEN_NEWLINE]
+
+        ; open file
+        ; read chunk of file, then for each chunk:
+
+        ; set token_type based on the first character:
+        ; none = space
+        ; identifier = letter or underscore
+        ; string = single speech mark or double speech mark
+        ; integer = digit
+        ; float = dot (if current token type is integer and come across a dot, change token type to dot)
+        ; newline = lf (discard cr as whitespace), reset indentation depth register
+        ; symbol = any other symbol
+        ; comment = slash (only set this as token type if the character before was also a slash, so check if current token type is symbol, then check the character start pointer in file, only change if those parameters met)
+        ; eof = no more bytes left to read
+        ; throw syntax error if current token is identifier or string
+        ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
+        
+        push rbx
+        push rbp
+        push rsi
+        push rdi
+        push r12
+        push r13
+        push r14
+        push r15
+        sub rsp, 40
+
+        call OpenFile
+        cmp rax, -1
+        jz .openError
+
+        .openError:
+            call IdentifyError
+            jmp .epilogue
+
+        .epilogue:
+            add rsp, 40
+            pop r15
+            pop r14
+            pop r13
+            pop r12
+            pop rdi
+            pop rsi
+            pop rbp
+            pop rbx
+            ret
+        
+    ; function - identifies the specific error after one occurs and sends a specific code to be branched and sent to main.asm later
+    ; future: add all the error codes
+    ; returns the error code in rax
+    IdentifyError:
+        sub rsp, 40
+        call GetLastError
+        cmp eax, 2
+        jz .file_not_found
+        cmp eax, 3
+        jz .file_not_found
+
+        .end:
+            add rsp, 40
+            ret
+
+        .file_not_found:
+            mov rax, -2
+            jmp .end
+
+    ; function - opens a file and saves the file handle to memory
+    ; rcx = pointer to file path
+    ; returns -1 if the operation fails
+    OpenFile:
+        sub rsp, 56
+
+        mov edx, GENERIC_READ
+        mov r8d, FILE_SHARE_READ
+        mov r9d, 0
+        mov dword [rsp + 32], OPEN_EXISTING
+        mov dword [rsp + 40], FILE_ATTRIBUTE_NORMAL
+        mov qword [rsp + 48], 0
+        call CreateFileA
+        mov qword [file_handle], rax
+
+        add rsp, 56
+        ret
+    
+    ; function - reads a chunk of the file
+    ; returns 0 if the operation fails, fills file_buffer with bytes, sets bytesRead to the number of bytes read
+    ReadChunk:
+        sub rsp, 40
+
+        mov rcx, [file_handle]
+        lea rdx, [file_buffer]
+        mov r8d, bytesToRead
+        lea r9, bytesRead
+        mov qword [rsp + 32], 0
+        call ReadFile
+
+        add rsp, 40
+        ret
+
+    ; procedure - closes file handle
+    CloseFile:
+        sub rsp, 40
+
+        mov rcx, [file_handle]
+        call CloseHandle
+
+        add rsp, 40
+        ret
+

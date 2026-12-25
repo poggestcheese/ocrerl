@@ -105,6 +105,9 @@ section .text
                 mov rdx, r12
                 call DecideToken
 
+                ; rdx still has the result from GetASCIIType
+                ; at the start of a file, .endToken is jumped to so need to fix that
+
                 cmp rax, 0
                 jz .endToken
                 cmp rax, 1
@@ -129,8 +132,8 @@ section .text
                     ; the current value at the pointer doesn't match the token type
                     ; add all the fields to the tokens buffer
                     lea rcx, [tokens]
-                    mov rdx, [tokens_nextFree]
-                    add rcx, rdx
+                    mov r8, [tokens_nextFree]
+                    add rcx, r8
 
                     ; add to tokens buffer
                     mov rax, r12
