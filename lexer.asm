@@ -63,10 +63,10 @@ section .text
         push rbp ; current token start pointer relative to file offset
         push rsi ; current token length
         push rdi ; current character offset from the start of this chunk
-        push r12 ; general non-volatile (when inside a string, this stores the type of quotation mark used to open the string (ascii value), otherwise used to hold current char token type when ending a token)
+        push r12 ; current char token type
         push r13 ; current chunk, starting from 0
         push r14 ; current character ascii
-        push r15
+        push r15 ; type of quotation mark used to open a string (ascii value)
         sub rsp, 40
 
         call OpenFile
@@ -79,6 +79,8 @@ section .text
         xor rdi, rdi
         xor r12, r12
         mov r13, -1
+        xor r14, r14
+        xor r15, r15
 
         .processChunk:
             inc r13
@@ -114,7 +116,7 @@ section .text
 
                 .tokenMatch:
                     ; for integer, continue token
-                    ; for string, check if the character matches the same one in r12, then end token, if not continue token
+                    ; for string, check if the character matches the same one in r15, then end token, if not continue token
                     ; for symbol, end and start new token
                     ; for identifier, the start was a underscore or letter, so continue token
                     ; for float, syntax error since you cant have two decimal points on a number
@@ -144,16 +146,16 @@ section .text
                     ; do dedent and indent
                     
                     .stringCheck:
-                        cmp r14, r12
+                        cmp r14, r15
                         jz .endToken
                         jmp .continueToken
                     
                 .startToken:
-                    ; if its a string, also initialise r12
+                    ; if its a string, also initialise r15
                     cmp r14, 34
-                    jz .initialiseR12
+                    jz .initialiseR15
                     cmp r14, 39
-                    jz .initialiseR12
+                    jz .initialiseR15
 
                     .continueStartToken:
                         mov rax, r13
@@ -167,8 +169,8 @@ section .text
 
                     jmp .continueToken
 
-                    .initialiseR12:
-                        mov r12, r14
+                    .initialiseR15:
+                        mov r15, r14
                         jmp .continueStartToken
 
                 .continueToken:
