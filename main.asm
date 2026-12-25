@@ -42,7 +42,7 @@ section .data
 
 section .bss
     filepath resb 260
-    filepath_nextFree
+    filepath_nextFree resq 1
     stdout_handle resq 1
     ascii_string resb 4096
     ascii_string_nextFree resq 1
@@ -417,9 +417,9 @@ section .text
                 jz .moveNextFree
 
                 inc rax
-                mov rcx, [rax]
+                mov cl, [rax]
                 dec rax
-                mov byte [rax], rcx
+                mov byte [rax], cl
                 inc rax
                 jmp .shiftLoop
             
