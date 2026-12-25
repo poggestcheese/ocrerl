@@ -63,7 +63,7 @@ section .text
         push rdi ; current character offset from the start of this chunk
         push r12 ; general non-volatile (when inside a string, this stores the type of quotation mark used to open the string (ascii value), otherwise used to hold current char token type when ending a token)
         push r13 ; current chunk, starting from 0
-        push r14
+        push r14 ; current character ascii
         push r15
         sub rsp, 40
 
@@ -99,6 +99,7 @@ section .text
                 lea rcx, [file_buffer]
                 add rcx, rdi
                 movzx rcx, byte [rcx]
+                mov r14, rcx
                 call IdentifyTokenType
 
                 ; compare current token type with the token type that is matched by the current char
@@ -117,6 +118,41 @@ section .text
                     ; for float, syntax error since you cant have two decimal points on a number
                     ; for newline, end and start new token
                     ; for comment, the slash is part of the token so continue token
+                    ; for none, this means double space so you continue
+                    ; for eof, wtf
+                    cmp rax, TOKEN_INTEGER
+                    jz .continueToken
+                    cmp rax, TOKEN_STRING
+                    jz .stringCheck
+                    cmp rax, TOKEN_SYMBOL
+                    jz .endToken
+                    cmp rax, TOKEN_IDENTIFIER
+                    jz .continueToken
+                    cmp rax, TOKEN_FLOAT
+                    jz .doubleDotSyntaxError
+                    cmp rax, TOKEN_NONE
+                    jz .continueToken
+                    cmp rax, TOKEN_NEWLINE
+                    jz .endToken
+                    cmp rax, TOKEN_COMMENT
+                    jz .continueToken
+                    cmp rax, TOKEN_EOF
+                    jz .lexerError
+
+                    ; do dedent and indent
+                    
+                    .stringCheck:
+                        cmp r14, r12
+                        jz .endToken
+                        jmp .continueToken
+                    
+                    .doubleDotSyntaxError:
+                        mov rax, -11
+                        jmp .closableIdentifiableError
+                    
+                    .lexerError:
+                        mov rax, -101
+                        jmp .closableIdentifiableError
                     
                 .startToken:
                     ; if its a string, also initialise r12

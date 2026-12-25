@@ -7,6 +7,8 @@
 ; error codes:
 ; -1 = invalid path
 ; -2 = could not read file
+; -11 = doubledot syntax error
+; -100 = lexer error
 
 default rel
 extern GetStdHandle
