@@ -61,8 +61,8 @@ section .text
         push rbp ; current token start pointer relative to file offset
         push rsi ; current token length
         push rdi ; current character offset from the start of this chunk
-        push r12 ; when inside a string, this stores the type of quotation mark used to open the string (ascii value)
-        push r13
+        push r12 ; general non-volatile (when inside a string, this stores the type of quotation mark used to open the string (ascii value), otherwise used to hold current char token type when ending a token)
+        push r13 ; current chunk, starting from 0
         push r14
         push r15
         sub rsp, 40
@@ -74,11 +74,15 @@ section .text
         xor rbx, rbx
         xor rbp, rbp
         xor rsi, rsi
+        xor rdi, rdi
+        xor r12, r12
+        mov r13, -1
 
         .processChunk:
+            inc r13
             call ReadChunk
             cmp rax, 0
-            jz .closableError
+            jz .closableUnidentifiableError
 
             cmp dword [bytesRead], 0
             jz .endOfFile
@@ -97,7 +101,41 @@ section .text
                 movzx rcx, byte [rcx]
                 call IdentifyTokenType
 
-                ; 
+                ; compare current token type with the token type that is matched by the current char
+                cmp rbx, rax
+                jnz .endToken
+                ; if they match, make further checks on what to do (e.g. for integer, continue the token but for string check if the character matches the start quote mark then end token)
+                ; if mismatch, end current token and start a new one
+
+                .tokenMismatch:
+
+                .startToken:
+                    mov rax, r13
+                    mov rcx, bytesToRead
+                    mul rcx
+                    add rax, rdi
+
+                    mov rbx, r12
+                    mov rbp, rax
+                    mov rsi, 1
+
+                    inc rdi
+                    jmp .loop
+
+                .continueToken:
+
+                .endToken:
+                    inc rsi
+                    mov r12, rax
+
+                    mov ecx, ebx
+                    mov rdx, rbp
+                    mov r8d, esi
+                    call AddToken
+
+                    cmp rax, -1
+                    jz .closableIdentifiableError
+                    jmp .startToken
 
                 inc rdi
                 jmp .loop
@@ -108,17 +146,26 @@ section .text
             ; add eof token
             jmp .epilogue
 
-        .unclosableError:
+        .unclosableUnidentifiableError:
             call IdentifyError
             jmp .epilogue
+        
+        .unclosableIdentifiableError:
+            jmp .epilogue
 
-        .closableError:
+        .closableUnidentifiableError:
             call IdentifyError
             mov rbx, rax
 
             call CloseFile
             mov rax, rbx
 
+            jmp .epilogue
+
+        .closableIdentifiableError:
+            mov rbx, rax
+            call CloseFile
+            mov rax, rbx
             jmp .epilogue
 
         .epilogue:
