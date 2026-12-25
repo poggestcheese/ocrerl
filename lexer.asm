@@ -3,13 +3,9 @@ extern CreateFileA, ReadFile, CloseHandle, GetLastError
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
+    .pointer: resq 1 ; start pointer of the token relative to the file
     .length: resd 1 ; length of the token
-    .pointer: resq 1 ; start pointer relative to the file of the token
 endstruc
-
-section .rdata
-    ascii_lookup:
-        db 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 8, 11, 11, 7, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 0, 3, 4, 3, 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 6, 9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 10, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 11      
 
 section .data
     GENERIC_READ equ 0x80000000
@@ -23,7 +19,7 @@ section .data
     TOKEN_INTEGER equ 0x03
     TOKEN_FLOAT equ 0x04
     TOKEN_NEWLINE equ 0x05
-    TOKEN_OTHERSYMBOL equ 0x06
+    TOKEN_SYMBOL equ 0x06
     TOKEN_COMMENT equ 0x07
     TOKEN_INDENT equ 0x08
     TOKEN_DEDENT equ 0x09
@@ -38,158 +34,271 @@ section .bss
 
 section .text
     global TokeniseSourceCode
+    global tokens
+    global tokens_nextFree
 
-    ; function - tokenises the source code (duh), with the symbol table 
+    ; function - tokenises the source code (duh)
     ; rcx = pointer to filepath
     TokeniseSourceCode:
-        push rbx ; error code
-        push r12 ; token type
-        push r13 ; token length
-        push r14 ; token start pointer
-        push r15 ; current offset pointer from the start of file_buffer
-        push rbp ; start of file_buffer pointer
-        push rsi ; current offset pointer from the start of the file itself
-        push rdi ; for strings, the type of speech mark used
+        ; input = print("hello world" + 1 + 2.01) // comment
+        ; output = [TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_STRING] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_FLOAT] [TOKEN_SYMBOL] [TOKEN_COMMENT] [TOKEN_NEWLINE]
+
+        ; open file
+        ; read chunk of file, then for each chunk:
+
+        ; set token_type based on the first character:
+        ; none = space
+        ; identifier = letter or underscore
+        ; string = single speech mark or double speech mark
+        ; integer = digit
+        ; float = dot (if current token type is integer and come across a dot, change token type to dot)
+        ; newline = lf (discard cr as whitespace), reset indentation depth register
+        ; symbol = any other symbol
+        ; comment = slash (only set this as token type if the character before was also a slash, so check if current token type is symbol, then check the character start pointer in file, only change if those parameters met)
+        ; eof = no more bytes left to read
+        ; throw syntax error if current token is string
+        ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
+        
+        push rbx ; current token type
+        push rbp ; current token start pointer relative to file offset
+        push rsi ; current token length
+        push rdi ; current character offset from the start of this chunk
+        push r12 ; general non-volatile (when inside a string, this stores the type of quotation mark used to open the string (ascii value), otherwise used to hold current char token type when ending a token)
+        push r13 ; current chunk, starting from 0
+        push r14 ; current character ascii
+        push r15
         sub rsp, 40
-
-        xor rbx, rbx
-        xor r12, r12
-        xor r13, r13
-        xor r14, r14
-        xor r15, r15
-        xor rbp, rbp
-        xor rsi, rsi
-        xor rdi, rdi
-
-        mov rax, 0
-        mov qword [tokens_nextFree], rax
 
         call OpenFile
         cmp rax, -1
-        jz .generalError
+        jz .unclosableError
 
-        .parse:
+        xor rbx, rbx
+        xor rbp, rbp
+        xor rsi, rsi
+        xor rdi, rdi
+        xor r12, r12
+        mov r13, -1
+
+        .processChunk:
+            inc r13
             call ReadChunk
-            cmp eax, 0
-            jz .readError
+            cmp rax, 0
+            jz .closableUnidentifiableError
 
             cmp dword [bytesRead], 0
-            jz .end
+            jz .endOfFile
 
-            lea rbp, [file_buffer] ; pointer to the start of file_buffer
-            mov r15d, 0
+            xor rdi, rdi
+            
+            ; loop through each byte in file_buffer
+            .loop:
+                cmp rdi, [bytesRead]
+                jz .processChunk
 
-            .checkChunk:
-                cmp r15d, dword [bytesRead]
-                jz .parse
+                ; for first char, start a new token
+                ; identify the matching token type for this char
+                lea rcx, [file_buffer]
+                add rcx, rdi
+                movzx rcx, byte [rcx]
+                mov r14, rcx
+                call IdentifyTokenType
 
-                ; move the pointer to the end of each token
-                ; save type of token to r12
-                ; save length of token to r13, to be incremented with each increment of r15d and reset with the setting of a new token
-                ; save start pointer of token to r14
-                ; if r12 = closing symbol (save specific symbol ascii) e.g. speech marks, move pointer by 1 until the same symbol is found then increment by 1 again
-                ; if r12 = any other symbol, move pointer by 1
-                ; if r12 = number, move pointer by 1 until non number reached, then change r12 to new type
-                ; if r12 = letter, move pointer by 1 until non letter/number/underscore reached, then change r12 to new type
-                ; whitespace = move until not whitespace
-                ; if it ends mid token call .parse again, shld pick up again since used non volatile registers
+                ; compare current token type with the token type that is matched by the current char
+                cmp rbx, rax
+                jnz .endToken
+                ; if they match, make further checks on what to do (e.g. for integer, continue the token but for string check if the character matches the start quote mark then end token)
+                ; if mismatch, end current token and start a new one
 
-                ; save to rcx the value of the character (ascii)
-                ; check the ascii's type
-                mov cl, byte [rbp + r15]
-                movzx ecx, cl
-                call GetASCIIType
+                ; add indents and dedent supports later
 
-                ; now check the current token type in r12, and decide whether to end the token or to continue on the same one
-                mov rcx, rax
-                mov rdx, r12
-                call DecideToken
+                .tokenMatch:
+                    ; for integer, continue token
+                    ; for string, check if the character matches the same one in r12, then end token, if not continue token
+                    ; for symbol, end and start new token
+                    ; for identifier, the start was a underscore or letter, so continue token
+                    ; for float, syntax error since you cant have two decimal points on a number
+                    ; for newline, end and start new token
+                    ; for comment, the slash is part of the token so continue token
+                    ; for none, this means double space so you continue
+                    ; for eof, wtf
+                    cmp rax, TOKEN_INTEGER
+                    jz .continueToken
+                    cmp rax, TOKEN_STRING
+                    jz .stringCheck
+                    cmp rax, TOKEN_SYMBOL
+                    jz .endToken
+                    cmp rax, TOKEN_IDENTIFIER
+                    jz .continueToken
+                    cmp rax, TOKEN_FLOAT
+                    jz .doubleDotSyntaxError
+                    cmp rax, TOKEN_NONE
+                    jz .continueToken
+                    cmp rax, TOKEN_NEWLINE
+                    jz .endToken
+                    cmp rax, TOKEN_COMMENT
+                    jz .continueToken
+                    cmp rax, TOKEN_ENDOFFILE
+                    jz .lexerError
 
-                ; rdx still has the result from GetASCIIType
-                ; at the start of a file, .endToken is jumped to so need to fix that
-
-                cmp rax, 0
-                jz .endToken
-                cmp rax, 1
-                jz .continueToken
-
+                    ; do dedent and indent
+                    
+                    .stringCheck:
+                        cmp r14, r12
+                        jz .endToken
+                        jmp .continueToken
+                    
                 .startToken:
-                    mov r12, ; whatever token_type was i forgot
-                    mov r13, 1
-                    mov r14, rsi
-                    jmp .checkChunk
+                    ; if its a string, also initialise r12
+                    cmp r14, 34
+                    jz .initialiseR12
+                    cmp r14, 39
+                    jz .initialiseR12
+
+                    .continueStartToken:
+                        mov rax, r13
+                    mov rcx, bytesToRead
+                    mul rcx
+                    add rax, rdi
+
+                    mov rbx, r12
+                    mov rbp, rax
+                    mov rsi, 1
+
+                    jmp .continueToken
+
+                    .initialiseR12:
+                        mov r12, r14
+                        jmp .continueStartToken
 
                 .continueToken:
-                    ; increment the stuff, check if its a dot then change to float
-                    inc r15
-                    inc r13
+                    inc rbp
                     inc rsi
-                    cmp rcx, 6
-                    mov r12, 0x04
-                    jmp .checkChunk
+                    inc rdi
+                    jmp .loop
 
                 .endToken:
-                    ; the current value at the pointer doesn't match the token type
-                    ; add all the fields to the tokens buffer
-                    lea rcx, [tokens]
-                    mov r8, [tokens_nextFree]
-                    add rcx, r8
+                    cmp rbx, TOKEN_STRING
+                    jz .continueToken
+                    cmp rbx, TOKEN_NONE
+                    jz .startToken
+                    cmp rbx, TOKEN_FLOAT
+                    jz .checkInt
+                    cmp rbx, TOKEN_IDENTIFIER
+                    jz .checkInt
+                    cmp rbx, TOKEN_COMMENT
+                    jz .checkNewLine
+                    cmp rbx, TOKEN_INTEGER
+                    jz .checkFloat
 
-                    ; add to tokens buffer
-                    mov rax, r12
-                    mov dword [rcx + Token.type], eax
-                    mov rax, r13
-                    mov dword [rcx + Token.length], eax
-                    mov rax, r14
-                    mov qword [rcx + Token.pointer], rax
+                    .normal:
+                        mov r12, rax
 
-                    ; increment nextFree
-                    mov rax, [tokens_nextFree]
-                    add rax, Token_size
-                    mov qword [tokens_nextFree], rax
+                    mov ecx, ebx
+                    mov rdx, rbp
+                    mov r8d, esi
+                    call AddToken
 
-                    ; reset all token-related variables
-                    xor r12, r12
-                    xor r13, r13
-                    xor r14, r14
-
+                    cmp rax, -1
+                    jz .closableIdentifiableError
                     jmp .startToken
-        
-        .generalError:
-            call IdentifyError
 
+                    .checkInt:
+                        cmp r12, TOKEN_INTEGER
+                        jz .continueToken
+                        jmp .normal
+                    
+                    .checkNewLine:
+                        cmp r12, TOKEN_NEWLINE
+                        jnz .continueToken
+                        jmp .normal
+                    
+                    .checkFloat:
+                        cmp r12, TOKEN_FLOAT
+                        jnz .normal
+
+                        mov rbx, TOKEN_FLOAT
+                        jmp .continueToken
+
+        .endOfFile:
+            ; check for unclosed string
+            ; end the existing token
+            ; add eof token
+            cmp rbx, TOKEN_STRING
+            jz .unclosedStringSyntaxError
+
+            mov ecx, ebx
+            mov rdx, rbp
+            mov r8d, esi
+            call AddToken
+
+            cmp rax, -1
+            jz .closableIdentifiableError
+
+            mov rax, r13
+            mov rcx, bytesToRead
+            mul rcx
+            add rax, rdi
+
+            mov ecx, TOKEN_ENDOFFILE
+            mov rdx, rax
+            mov r8d, 1
+            call AddToken
+
+            cmp rax, -1
+            jz .closableIdentifiableError
+
+            jmp .epilogue
+        
+        .unclosedStringSyntaxError:
+            mov rax, -12
+            jmp .closableIdentifiableError
+        
+        .doubleDotSyntaxError:
+            mov rax, -11
+            jmp .closableIdentifiableError
+                    
+        .lexerError:
+            mov rax, -101
+            jmp .closableIdentifiableError
+
+        .unclosableUnidentifiableError:
+            call IdentifyError
+            jmp .epilogue
+        
+        .unclosableIdentifiableError:
+            jmp .epilogue
+
+        .closableUnidentifiableError:
+            call IdentifyError
             mov rbx, rax
+
             call CloseFile
             mov rax, rbx
 
-            jmp .endFunction
+            jmp .epilogue
 
-        .readError:
+        .closableIdentifiableError:
+            mov rbx, rax
             call CloseFile
-            mov rax, -2
-            jmp .endFunction
+            mov rax, rbx
+            jmp .epilogue
 
-        .end:
-            ; check if token type is a string, if so throw a syntax error (since it is unclosed)
-            ; otherwise, add an EOF token
-            call CloseFile
-            mov rax, 0
-            jmp .endFunction
-        
-        .endFunction:
-            pop rdi
-            pop rsi
-            pop rbp
+        .epilogue:
+            add rsp, 40
             pop r15
             pop r14
             pop r13
             pop r12
+            pop rdi
+            pop rsi
+            pop rbp
             pop rbx
-            add rsp, 40
             ret
-    
+        
     ; function - identifies the specific error after one occurs and sends a specific code to be branched and sent to main.asm later
     ; future: add all the error codes
+    ; returns the error code in rax
     IdentifyError:
         sub rsp, 40
         call GetLastError
@@ -207,7 +316,7 @@ section .text
             jmp .end
 
     ; function - opens a file and saves the file handle to memory
-    ; rcx = file path
+    ; rcx = pointer to file path
     ; returns -1 if the operation fails
     OpenFile:
         sub rsp, 56
@@ -248,115 +357,44 @@ section .text
 
         add rsp, 40
         ret
-    
-    ; function - returns a number corresponding to the type of character it is
-    ; rcx = ascii number
-    ; returns 0 for space, 1 for digit, 2 for letter, 3 for other symbol, 4 for double speech marks, 5 for single speech marks, 6 for dot, 7 for carriage return, 8 for line feed, 9 for slash, 10 for underscore, 11 for invalid character in rax, 12 for tab
-    GetASCIIType:
-        cmp rcx, 127
-        ja .invalid
 
-        lea rdx, [ascii_lookup]
-        movzx eax, byte [rcx + rdx]
+    ; function - adds a new token to the tokens buffer
+    ; ecx = token type
+    ; rdx = token start pointer
+    ; r8d = token length
+    ; returns -1 if buffer is full
+    AddToken:
+        cmp [tokens_nextFree], 4096 * Token_size
+        jae .fullError
+
+        lea rax, [tokens]
+        add rax, qword [tokens_nextFree]
+
+        mov dword [rax + Token.type], ecx
+        mov qword [rax + Token.pointer], rdx
+        mov dword [rax + Token.length], r8d
+
+        ; increase token next free
+        mov rax, [tokens_nextFree]
+        add rax, Token_size
+        mov qword [tokens_nextFree], rax
         jmp .end
 
-        .invalid:
-            mov rax, 11
+        .fullError:
+            mov rax, -1
+            jmp .end
         
         .end:
             ret
     
-    ; function - decides whether to continue or end a token
-    ; rcx = ASCII type (from GetASCIIType)
-    ; rdx = current token type
-    ; r8 = if current token is a string, the start speech mark type (1 for single, 2 for double)
-    ; returns 0 if you should end, 1 if you should continue in rax
-    DecideToken:
-        ; TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_OTHERSYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE equ 0x0A
-        mov rax, rdx
-        mov r9, 8
-        mul r9
-        lea r9, [.lookupTable]
-        add r9, rax
-        jmp [r9]
+    ; function - returns the token type a character would belong to
+    ; rcx = ascii
+    ; returns the hex value of the token type in rax
+    IdentifyTokenType:
+        lea rax, [.ascii_lookup]
+        add rax, rcx
+        movzx rax, byte [rax]
+        ret
 
-        .none:
-            ; advance: space
-            cmp rcx, 0
-            jz .continueToken
-            
-            jmp .endToken
-        
-        .ident:
-            ; advance: letters, numbers, underscores
-            cmp rcx, 1
-            jz .continueToken
-            cmp rcx, 2
-            jz .continueToken
-            cmp rcx, 10
-            jz .continueToken
-
-            jmp .endToken
-        
-        .str:
-            ; advance: everything except for cr and lf and the start type of speech mark
-            cmp rcx, 7
-            jz .endToken
-            cmp rcx, 8
-            jz .endToken
-
-            cmp r8, 2
-            jz .compareDoubleQuote
-
-            .compareSingleQuote:
-                cmp rcx, 5
-                jz .endToken
-                jmp .continueToken
-            
-            .compareDoubleQuote:
-                cmp rcx, 4
-                jz .endToken
-                jmp .continueToken
-        
-        .int:
-            ; advance: numbers
-            cmp rcx, 1
-            jz .continueToken
-            jmp .endToken
-
-        .float:
-            ; advance: numbers
-            cmp rcx, 1
-            jz .continueToken
-            jmp .endToken
-        
-        .newl:
-            ; advance: lf
-            cmp rcx, 8
-            jz .continueToken
-            jmp .endToken
-        
-        .symb:
-            ; advance: none
-            jmp .endToken
-
-        .comm:
-            ; advance: any, except for cr
-            cmp rcx, 7
-            jz .endToken
-            jmp .continueToken
-        
-        .eof:
-            ; advance: none
-            jmp .endToken
-            
-        .lookupTable:
-            dq .none, .ident, .str, .int, .float, .newl, .symb, .comm, .indent, .dedent, .eof
-
-        .endToken:
-            mov rax, 0
-            ret
-        
-        .continueToken:
-            mov rax, 1
-            ret
+        .ascii_lookup:
+            db TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_INDENT, TOKEN_NEWLINE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_STRING, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_STRING, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_FLOAT, TOKEN_COMMENT, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE

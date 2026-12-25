@@ -8,6 +8,7 @@
 ; -1 = invalid path
 ; -2 = could not read file
 ; -11 = doubledot syntax error
+; -12 = unclosed string syntax error
 ; -100 = lexer error
 
 default rel
@@ -17,8 +18,24 @@ extern TokeniseSourceCode
 extern ExitProcess
 extern Sleep
 
+struc Token
+    .type: resd 1 ; hex value of the token (identifier, etc)
+    .pointer: resq 1 ; start pointer of the token relative to the file
+    .length: resd 1 ; length of the token
+endstruc
+
 section .data
-    test_data db "print('hello')", 0
+    TOKEN_NONE db "[TOKEN_NONE]", 32, 0
+    TOKEN_IDENTIFIER db "[TOKEN_IDENTIFIER]", 32, 0
+    TOKEN_STRING db "[TOKEN_STRING]", 32, 0
+    TOKEN_INTEGER db "[TOKEN_INTEGER]", 32, 0
+    TOKEN_FLOAT db "[TOKEN_FLOAT]", 32, 0
+    TOKEN_NEWLINE db "[TOKEN_NEWLINE]", 32, 0
+    TOKEN_SYMBOL db "[TOKEN_SYMBOL]", 32, 0
+    TOKEN_COMMENT db "[TOKEN_COMMENT]", 32, 0
+    TOKEN_INDENT db "[TOKEN_INDENT]", 32, 0
+    TOKEN_DEDENT db "[TOKEN_DEDENT]", 32, 0
+    TOKEN_ENDOFFILE db "[TOKEN_ENDOFFILE]", 32, 0
 
 section .bss
     filepath resb 260
@@ -45,7 +62,9 @@ section .text
         mov qword [stdout_handle], rax
 
         lea rcx, [filepath]
-        call Print
+        call TokeniseSourceCode
+
+        call PrintTokenBuffer
 
         mov rcx, 1000
         call Sleep
@@ -337,6 +356,36 @@ section .text
             mov byte [rdx + rax], r8b
             inc rax
             jmp .loop
+        
+        .end:
+            ret
+    
+    ; procedure - for debugging purposes
+    PrintTokenBuffer:
+        lea rax, [tokens]
+        mov rcx, 0
+
+        .loop:
+            cmp rcx, [tokens_nextFree]
+            jz .end
+
+            mov rdx, rax
+            add rdx, rcx
+            mov eax, dword [rdx + Token.type]
+
+            mov rcx, 64
+            mul rcx
+            lea rcx, [.tokenTypeLookup]
+            add rcx, rax
+            mov rcx, [rcx]
+
+            call Print
+
+            add rcx, Token_size
+            jmp .loop
+        
+        .tokenTypeLookup:
+            dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
         
         .end:
             ret
