@@ -57,9 +57,9 @@ section .text
         ; throw syntax error if current token is string
         ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
         
-        push rbx
-        push rbp
-        push rsi
+        push rbx ; current token type
+        push rbp ; current token start pointer relative to file offset
+        push rsi ; 
         push rdi
         push r12
         push r13
@@ -78,6 +78,8 @@ section .text
 
             cmp dword [bytesRead], 0
             jz .endOfFile
+
+
 
         ; todo
         .endOfFile:
@@ -172,3 +174,31 @@ section .text
         add rsp, 40
         ret
 
+    ; function - adds a new token to the tokens buffer
+    ; ecx = token type
+    ; rdx = token start pointer
+    ; r8d = token length
+    ; returns -1 if buffer is full
+    AddToken:
+        cmp [tokens_nextFree], 4096 * Token_size
+        jae .fullError
+
+        lea rax, [tokens]
+        add rax, qword [tokens_nextFree]
+
+        mov dword [rax + Token.type], ecx
+        mov qword [rax + Token.pointer], rdx
+        mov dword [rax + Token.length], r8d
+
+        ; increase token next free
+        mov rax, [tokens_nextFree]
+        add rax, Token_size
+        mov qword [tokens_nextFree], Token_size
+        jmp .end
+
+        .fullError:
+            mov rax, -1
+            jmp .end
+        
+        .end:
+            ret
