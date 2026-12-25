@@ -41,5 +41,15 @@ asciiTable[ord('/')] = 'TOKEN_COMMENT'
 # indent and dedent - tab
 asciiTable[9] = 'TOKEN_INDENT'
 
+# symbol
+for i in range(ord('!'), ord('0')):
+    asciiTable[i] = 'TOKEN_SYMBOL'
+for i in range(ord(':'), ord('A')):
+    asciiTable[i] = 'TOKEN_SYMBOL'
+for i in range(ord('['), ord('a')):
+    asciiTable[i] = 'TOKEN_SYMBOL'
+for i in range(ord('{'), 127):
+    asciiTable[i] = 'TOKEN_SYMBOL'
+
 print(f""".ascii_lookup:
     db {str(asciiTable).replace('[', '').replace(']', '').replace("'", '')}""")
