@@ -34,6 +34,7 @@ section .bss
 
 section .text
     global TokeniseSourceCode
+    global TokeniseSourceCode.breakpoint
     global tokens
     global tokens_nextFree
 
@@ -97,7 +98,9 @@ section .text
             
             ; loop through each byte in file_buffer
             .loop:
-                cmp rdi, [bytesRead]
+                .breakpoint:
+                mov eax, [bytesRead]
+                cmp edi, eax
                 jz .processChunk
 
                 ; for first char, start a new token
@@ -331,7 +334,7 @@ section .text
 
     ; function - opens a file and saves the file handle to memory
     ; rcx = pointer to file path
-    ; returns -1 if the operation fails
+    ; returns -1 if the operation fails (add this later)
     OpenFile:
         sub rsp, 56
 
@@ -342,10 +345,13 @@ section .text
         mov dword [rsp + 40], FILE_ATTRIBUTE_NORMAL
         mov qword [rsp + 48], 0
         call CreateFileA
+        cmp rax, -1
+        jz .epilogue
         mov qword [file_handle], rax
 
-        add rsp, 56
-        ret
+        .epilogue:
+            add rsp, 56
+            ret
     
     ; function - reads a chunk of the file
     ; returns 0 if the operation fails, fills file_buffer with bytes, sets bytesRead to the number of bytes read
