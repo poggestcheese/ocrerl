@@ -98,7 +98,6 @@ section .text
             
             ; loop through each byte in file_buffer
             .loop:
-                .breakpoint:
                 mov eax, [bytesRead]
                 cmp edi, eax
                 jz .processChunk

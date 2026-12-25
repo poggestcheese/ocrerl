@@ -49,6 +49,7 @@ section .bss
 
 section .text
     global main
+    global Breakpoint
     global AppendToBuffer
     main:
         sub rsp, 40
@@ -458,13 +459,15 @@ section .text
 
             mov rdx, rbx
             add rdx, rbp
-            mov eax, dword [rdx + Token.type]
+            mov eax, dword [rdx]
 
-            mov rcx, 8
-            mul rcx
+            mov ecx, 8
+            mul ecx
             lea rcx, [.tokenTypeLookup]
             add rcx, rax
             mov rcx, [rcx]
+
+            lea rcx, [TOKEN_DEDENT]
 
             call Print
 
