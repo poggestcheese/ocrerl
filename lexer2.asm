@@ -107,8 +107,15 @@ section .text
                 ; if they match, make further checks on what to do (e.g. for integer, continue the token but for string check if the character matches the start quote mark then end token)
                 ; if mismatch, end current token and start a new one
 
-                .tokenMismatch:
-
+                .tokenMatch:
+                    ; for integer, continue token
+                    ; for string, check if the character matches the same one in r12, then end token, if not continue token
+                    ; for symbol, end and start new token
+                    ; for identifier, the start was a underscore or letter, so continue token
+                    ; for float, syntax error since you cant have two decimal points on a number
+                    ; for newline, end and start new token
+                    ; for comment, the slash is part of the token so continue token
+                    
                 .startToken:
                     mov rax, r13
                     mov rcx, bytesToRead
@@ -125,6 +132,12 @@ section .text
                 .continueToken:
 
                 .endToken:
+                    ; add checks for if the current token type is float, and the character is integer (continue token)
+                    ; and if current token type is comment, and the character isn't new line (continue token)
+                    ; and if current token type is string (continue token)
+                    ; and if current token type is identifier and the character is digit (continue token)
+                    ; and if current token type is integer, and the character is float (continue token, but change token type to float)
+                    ; and if current token type is none (do not call addtoken)
                     inc rsi
                     mov r12, rax
 
@@ -143,6 +156,7 @@ section .text
         ; todo
         .endOfFile:
             ; check for unclosed string
+            ; end the existing token
             ; add eof token
             jmp .epilogue
 
@@ -261,7 +275,7 @@ section .text
         ; increase token next free
         mov rax, [tokens_nextFree]
         add rax, Token_size
-        mov qword [tokens_nextFree], Token_size
+        mov qword [tokens_nextFree], rax
         jmp .end
 
         .fullError:
@@ -277,7 +291,7 @@ section .text
     IdentifyTokenType:
         lea rax, [.ascii_lookup]
         add rax, rcx
-        mov rax, [rax]
+        movzx rax, byte [rax]
         ret
 
         .ascii_lookup:
