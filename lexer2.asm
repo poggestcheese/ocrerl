@@ -156,7 +156,13 @@ section .text
                     
                 .startToken:
                     ; if its a string, also initialise r12
-                    mov rax, r13
+                    cmp r14, 34
+                    jz .initialiseR12
+                    cmp r14, 39
+                    jz .initialiseR12
+
+                    .continueStartToken:
+                        mov rax, r13
                     mov rcx, bytesToRead
                     mul rcx
                     add rax, rdi
@@ -167,6 +173,10 @@ section .text
 
                     inc rdi
                     jmp .loop
+
+                    .initialiseR12:
+                        mov r12, r14
+                        jmp .continueStartToken
 
                 .continueToken:
                     inc rsi
