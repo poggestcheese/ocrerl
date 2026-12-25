@@ -171,15 +171,17 @@ section .text
                     mov rbp, rax
                     mov rsi, 1
 
-                    inc rdi
-                    jmp .loop
+                    jmp .continueToken
 
                     .initialiseR12:
                         mov r12, r14
                         jmp .continueStartToken
 
                 .continueToken:
+                    inc rbp
                     inc rsi
+                    inc rdi
+                    jmp .loop
 
                 .endToken:
                     cmp rbx, TOKEN_STRING
@@ -223,9 +225,6 @@ section .text
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
-
-                inc rdi
-                jmp .loop
 
         ; todo
         .endOfFile:
