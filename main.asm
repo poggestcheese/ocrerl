@@ -56,6 +56,7 @@ section .text
     global AppendToBuffer
     global tokens
     global tokens_nextFree
+    global ClearBuffer
     main:
         sub rsp, 40
 
@@ -466,17 +467,18 @@ section .text
         .loop:
             mov rax, qword [tokens_nextFree]
 
-            cmp rbx, rax
+            cmp rbx, 80
             jae .end
 
             lea rcx, [tokens]
-            mov eax, dword [rcx + rbx] ; should contain a number between 0x00 and 0x0A
+            add rcx, rbx
+            mov eax, dword [rcx] ; should contain a number between 0x00 and 0x0A
 
             cmp rax, 0x00
             jz .none
             cmp rax, 0x01
             jz .identifier
-            cmp rax, 0x02
+            cmp rax, 0x50
             jz .string
             cmp rax, 0x03
             jz .integer

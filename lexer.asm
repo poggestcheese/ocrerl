@@ -1,5 +1,5 @@
 default rel
-extern CreateFileA, ReadFile, CloseHandle, GetLastError, tokens, tokens_nextFree
+extern CreateFileA, ReadFile, CloseHandle, GetLastError, tokens, tokens_nextFree, ClearBuffer
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -55,7 +55,10 @@ section .text
         ; throw syntax error if current token is string
         ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
         
-        mov qword [tokens_nextFree], 0
+        lea rcx, [tokens]
+        lea rdx, [tokens_nextFree]
+        mov r8b, Token_size
+        call ClearBuffer
 
         push rbx ; current token type
         push rbp ; current token start pointer relative to file offset
