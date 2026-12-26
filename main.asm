@@ -73,8 +73,10 @@ section .text
         mov rcx, 1000
         call Sleep
 
-        add rsp, 40
         call ExitProcess
+
+        add rsp, 40
+        ret
 
     ; function - finds the length of a null-terminated buffer
     ; rcx = pointer to buffer
