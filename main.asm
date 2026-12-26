@@ -456,31 +456,6 @@ section .text
     
     ; procedure - for debugging purposes
     PrintTokenBuffer:
-        push rbx ; absolute address of start of tokens
-        push rbp ; current token being read
-        lea rbx, [tokens]
-        mov rbp, 0 ; (offset)
-        sub rsp, 40
-
-        .loop:
-            cmp rbp, [tokens_nextFree] ; check there is something to read at this offset
-            jae .end
-
-            mov rdx, rbx ; move absolute address of start to rdx
-            add rdx, rbp ; find absolute address of current token
-            mov eax, dword [rdx] ; find token type and store to eax
-
-            lea rcx, [TOKEN_STRING]
-            call Print
-
-            add rbp, Token_size
-            jmp .loop
-        
-        .tokenTypeLookup:
-            dq TOKEN_NONE, TOKEN_IDENTIFIER, TOKEN_STRING, TOKEN_INTEGER, TOKEN_FLOAT, TOKEN_NEWLINE, TOKEN_SYMBOL, TOKEN_COMMENT, TOKEN_INDENT, TOKEN_DEDENT, TOKEN_ENDOFFILE
-        
-        .end:
-            add rsp, 40
-            pop rbp
-            pop rbx
-            ret
+        lea rcx, [TOKEN_STRING]
+        call Print
+        ret
