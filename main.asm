@@ -46,6 +46,7 @@ section .bss
     stdout_handle resq 1
     ascii_string resb 4096
     ascii_string_nextFree resq 1
+    charsWritten resd 1
 
 section .text
     global main
@@ -54,6 +55,10 @@ section .text
     main:
         sub rsp, 40
 
+        mov ecx, -11
+        call GetStdHandle
+        mov qword [stdout_handle], rax
+
         call GetCommandLineA
         ; pointer to full command is now in rax
 
@@ -61,17 +66,10 @@ section .text
         lea rdx, [filepath]
         call ParseConsoleArgument
 
-        mov ecx, -11
-        call GetStdHandle
-        mov qword [stdout_handle], rax
-
         lea rcx, [filepath]
         call TokeniseSourceCode
 
         call PrintTokenBuffer
-
-        mov rcx, 1000
-        call Sleep
 
         call ExitProcess
 
@@ -343,7 +341,7 @@ section .text
         mov rcx, [stdout_handle]
         mov rdx, r12
         mov r8, rax
-        mov r9, 0
+        lea r9, [charsWritten]
         mov qword [rsp + 32], 0
         call WriteConsoleA
 
@@ -409,7 +407,7 @@ section .text
         
         .filterSpeechMarks:
             lea rax, [filepath]
-            mov rcx, [rax]
+            movzx rcx, byte [rax]
 
             cmp rcx, 34
             jnz .end
@@ -443,34 +441,34 @@ section .text
             jmp .end
 
         .end:
+            lea rcx, [filepath]
+            lea rdx, [filepath_nextFree]
+            mov r8b, 0
+            mov r9, 1
+            call AppendToBuffer
+
             add rsp, 32
             pop rbx
             ret
     
     ; procedure - for debugging purposes
     PrintTokenBuffer:
-        push rbx
-        push rbp
+        push rbx ; absolute address of start of tokens
+        push rbp ; current token being read
         lea rbx, [tokens]
-        mov rbp, 0
+        mov rbp, 0 ; (offset)
+        Breakpoint:
         sub rsp, 40
 
         .loop:
-            cmp rbp, [tokens_nextFree]
-            jz .end
+            cmp rbp, [tokens_nextFree] ; check there is something to read at this offset
+            jae .end
 
-            mov rdx, rbx
-            add rdx, rbp
-            mov eax, dword [rdx]
+            mov rdx, rbx ; move absolute address of start to rdx
+            add rdx, rbp ; find absolute address of current token
+            mov eax, dword [rdx] ; find token type and store to eax
 
-            mov ecx, 8
-            mul ecx
-            lea rcx, [.tokenTypeLookup]
-            add rcx, rax
-            mov rcx, [rcx]
-
-            lea rcx, [TOKEN_DEDENT]
-
+            lea rcx, [TOKEN_STRING]
             call Print
 
             add rbp, Token_size
