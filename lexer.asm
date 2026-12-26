@@ -151,6 +151,9 @@ section .text
                     
                 .startToken:
                     ; if its a string, also initialise r15
+                    ; but if we just ended a string then don't
+                    cmp rbx, 2
+                    jz .continueStartToken
                     cmp r14, 34
                     jz .initialiseR15
                     cmp r14, 39
@@ -162,9 +165,17 @@ section .text
                     mul rcx
                     add rax, rdi
 
+                    cmp rbx, 2
+                    jz .bypassResetTokenType ; we just ended a string, therefore set token type to NONE since string token already processed
                     mov rbx, r12
-                    mov rbp, rax
-                    mov rsi, 0
+                    jmp .continueReset
+
+                    .bypassResetTokenType:
+                        mov rbx, 0
+
+                    .continueReset:
+                        mov rbp, rax
+                        mov rsi, 0
 
                     jmp .continueToken
 
