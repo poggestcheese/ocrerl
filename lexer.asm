@@ -146,7 +146,7 @@ section .text
                     
                     .stringCheck:
                         cmp r14, r15
-                        jz .endToken
+                        jz .bypassCheck
                         jmp .continueToken
                     
                 .startToken:
@@ -191,7 +191,7 @@ section .text
                     cmp rbx, TOKEN_INTEGER
                     jz .checkFloat
 
-                    .normal:
+                    .bypassCheck:
                         mov r12, rax
 
                     mov ecx, ebx
@@ -206,16 +206,16 @@ section .text
                     .checkInt:
                         cmp r12, TOKEN_INTEGER
                         jz .continueToken
-                        jmp .normal
+                        jmp .bypassCheck
                     
                     .checkNewLine:
                         cmp r12, TOKEN_NEWLINE
                         jnz .continueToken
-                        jmp .normal
+                        jmp .bypassCheck
                     
                     .checkFloat:
                         cmp r12, TOKEN_FLOAT
-                        jnz .normal
+                        jnz .bypassCheck
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
