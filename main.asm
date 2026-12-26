@@ -74,8 +74,6 @@ section .text
         lea rcx, [filepath]
         call TokeniseSourceCode
 
-        Breakpoint:
-
         call PrintTokenBuffer
 
         call ExitProcess
