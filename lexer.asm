@@ -99,12 +99,12 @@ section .text
 
                 ; for first char, start a new token
                 ; identify the matching token type for this char
-                .breakpoint:
                 lea rcx, [file_buffer]
                 add rcx, rdi
                 movzx rcx, byte [rcx]
                 mov r14, rcx
                 call IdentifyTokenType
+                mov r12, rax
 
                 ; compare current token type with the token type that is matched by the current char
                 cmp rbx, rax
@@ -152,6 +152,7 @@ section .text
                         jmp .endToken
                     
                     .commentCheck:
+                        .breakpoint:
                         cmp r14, 47
                         ; double slash, convert current token to comment and continue
                         jnz .endToken
