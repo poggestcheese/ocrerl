@@ -1,6 +1,8 @@
 default rel
 extern ast
 extern ast_nextFree
+extern ast_data
+extern ast_data_nextFree
 extern ReadFile
 extern SetFilePointerEx
 extern OpenFile
@@ -37,6 +39,7 @@ section .data
     NODE_MUL db 0x07
     NODE_DIV db 0x08
     NODE_MOD db 0x09
+    NODE_CALL db 0x0A
 
 section .bss
     filepath resb 260
@@ -102,30 +105,57 @@ section .text
             
             jmp .mapTypeAndAddNode
 
-        .mapTypeAndAddNode:
+        .mapType:
             lea rcx, [.node_lookup]
             add rcx, rax
             mov rcx, [rcx]
+            ; add the rest (left pointer, right pointer stuff)
 
-            mov qword [r14 + Node.opcode], rcx
+            call AddNode
         
         .symbolToken:
-            ; rax = symbol (0x06)
-            ; check which symbol it is
-            mov rcx, [r8 + Token.pointer]
-            mov rdx, 1
-            mov r8, rdi
-            call ReadTokenValue
+            mov rcx, [r13 + Token.pointer]
+            call AnalyseSymbolToken
+
+            ; then add the correct symbol node (plus, minus etc)
 
         .checkForBrackets:
             ; check if the next token is a symbol that is a bracket
+            mov rcx, rsi
+            call PeekToken
+
+            mov rax, 1
+            cmp token_value, 40
+            jnz .mapType
+            jmp .addCallNode
+        
+        .addCallNode:
+            ; add call node and stuff
+
+            ; save the identifier to ast_data
+            ; first get the value of the identifier into the memory
+            mov rcx, [r13 + Token.pointer]
+            mov edx, dword [r13 + Token.length]
+            call ReadTokenValue
+
+            lea rcx, [token_value]
+            mov edx, dword [r13 + Token.length]
+            call AddToASTData
+
+            ; rax now contains the left pointer
+            mov [rsp + 32], rax
+
+            ; then put the arguments into the right pointer
+            ; do that somehow
+
+            mov rcx, NODE_CALL
+            mov rdx, [rsp + 32]
+            mov r8, rax
+            call AddNode
 
         .continue_loop:
             add rsi, Token_size
             jmp .loop
-        
-        .node_lookup:
-            db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO
 
         .epilogue:
             add rsp, 40
@@ -133,10 +163,42 @@ section .text
             pop rbp
             pop rbx
             ret
+        
+        .node_lookup:
+            db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO, NODE_ADD, NODE_SUB, NODE_MUL, NODE_DIV, NODE_MOD
     
+    ; function - returns the value of the next token and stores it in token_value (ascii)
+    ; rcx = offset from tokens buffer of current token
+    ; returns error code if failed
     PeekToken:
+        ret
     
-    ; function -
+    ; function - fetches the value of a token, and stores it in token_value (ascii)
+    ; rcx = start pointer of token
+    ; rdx = length of token
+    ; returns error code if failed
     ReadTokenValue:
+        ret
     
+    ; function - finds the symbol type of a token and returns the value used in the node lookup table for it
+    ; rcx = start pointer of token
+    ; returns error code if failed
     AnalyseSymbolToken:
+        ret
+
+    ; procedure - adds a node to the ast buffer
+    ; rcx = node type
+    ; rdx = left pointer
+    ; r8 = right pointer
+    AddNode:
+        ; remmeber to deal with nextfree
+        ret
+    
+    ; function - adds something to ast data
+    ; rcx = pointer to the thing
+    ; rdx = size of item in bytes
+    ; returns the pointer of it in ast
+    AddToASTData:
+        ; add it byte by byte, incrementing the location starting with nextfree
+        ; update nextfree accorindgly
+        ret
