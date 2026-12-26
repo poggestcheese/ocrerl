@@ -14,7 +14,7 @@
 default rel
 extern GetCommandLineA
 extern GetStdHandle
-extern WriteConsoleA
+extern WriteFile
 extern TokeniseSourceCode
 extern ExitProcess
 extern Sleep
@@ -73,6 +73,8 @@ section .text
 
         lea rcx, [filepath]
         call TokeniseSourceCode
+
+        Breakpoint:
 
         call PrintTokenBuffer
 
@@ -345,10 +347,10 @@ section .text
 
         mov rcx, [stdout_handle]
         mov rdx, r12
-        mov r8, rax
+        mov r8d, eax
         lea r9, [charsWritten]
         mov qword [rsp + 32], 0
-        call WriteConsoleA
+        call WriteFile
 
         .end:
             add rsp, 48
@@ -373,9 +375,8 @@ section .text
             inc rcx
             mov al, [rcx]
 
-            mov rdx, 2
             cmp al, 34
-            jz .parseArgs
+            jz .skipArgsWhitespace
 
             jmp .speechMark
         
@@ -383,15 +384,29 @@ section .text
             inc rcx
             mov al, [rcx]
 
-            mov rdx, 1
             cmp al, 32
-            jz .parseArgs
+            jz .skipArgsWhitespace
+            cmp al, 9
+            jz .skipArgsWhitespace
 
             jmp .notSpeechMark
+
+        .skipArgsWhitespace:
+            inc rcx
+
+        .skipWhitespace:
+            mov al, [rcx]
+            cmp al, 32
+            jz .advanceWhitespace
+            cmp al, 9
+            jz .advanceWhitespace
+            jmp .parseArgs
+
+        .advanceWhitespace:
+            inc rcx
+            jmp .skipWhitespace
         
         .parseArgs:
-            ; on speech mark, shift by 2 to find the start of args, on space shift by 1
-            add rcx, rdx
             mov rbx, rcx
             ; rbx contains mem location of start of args
             ; go through each character until space is reached
@@ -463,22 +478,22 @@ section .text
         sub rsp, 32
         mov rbx, 0
         
-        Breakpoint:
         .loop:
-            mov rax, qword [tokens_nextFree]
+            mov rcx, [tokens_nextFree]
 
-            cmp rbx, 80
+            cmp rbx, rcx
             jae .end
 
             lea rcx, [tokens]
             add rcx, rbx
+            add rcx, Token.type
             mov eax, dword [rcx] ; should contain a number between 0x00 and 0x0A
 
             cmp rax, 0x00
             jz .none
             cmp rax, 0x01
             jz .identifier
-            cmp rax, 0x50
+            cmp rax, 0x02
             jz .string
             cmp rax, 0x03
             jz .integer
@@ -548,5 +563,5 @@ section .text
         
         .print:
             call Print
-            add rbx, 16
+            add rbx, Token_size
             jmp .loop
