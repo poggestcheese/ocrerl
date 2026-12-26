@@ -1,1 +1,1 @@
-0.139
+print(str(1 + 1)) // function

@@ -36,6 +36,12 @@ section .data
     TOKEN_SYMBOL db "[TOKEN_SYMBOL]", 32, 0
     TOKEN_COMMENT db "[TOKEN_COMMENT]", 32, 0
     TOKEN_ENDOFFILE db "[TOKEN_ENDOFFILE]", 32, 0
+    invalid_path db "FileError: File not found", 13, 10, 0
+    could_not_read_file db "FileError: Could not open file; another program may be using it.", 13, 10, 0
+    doubledot db "SyntaxError: Float defined with two consecutive decimal points at line [tbc]"
+    ; add line tracker in lexer later maybe
+    unclosed_string db "SyntaxError: Unclosed string at line [tbc]", 13, 10, 0
+    lexer_error db "ERLError: Fatal lexer error"
 
 section .bss
     filepath resb 260
@@ -71,11 +77,13 @@ section .text
 
         lea rcx, [filepath]
         call TokeniseSourceCode
+        ; check for any errors
+        mov rcx, rax
+        call CheckTokenisationErrors
 
         call PrintTokenBuffer
 
         call ExitProcess
-
         add rsp, 40
         ret
 
@@ -549,3 +557,53 @@ section .text
             call Print
             add rbx, Token_size
             jmp .loop
+    
+    ; procedure - checks if there were any errors during tokenisation, print them and exit, otherwise continue
+    ; rcx = error code
+    CheckTokenisationErrors:
+        sub rsp, 40
+        cmp rcx, -1
+        jz .a
+        cmp rcx, -2
+        jz .b
+        cmp rcx, -11
+        jz .c
+        cmp rcx, -12
+        jz .d
+        cmp rcx, -101
+        jz .e
+
+        jmp .end
+
+        .a:
+            lea rcx, [invalid_path]
+            jmp .print
+        
+        .b:
+            lea rcx, [could_not_read_file]
+            jmp .print
+        
+        .c:
+            lea rcx, [doubledot]
+            jmp .print
+        
+        .d:
+            lea rcx, [unclosed_string]
+            jmp .print
+        
+        .e:
+            lea rcx, [lexer_error]
+            jmp .print
+        
+        .print:
+            call Print
+
+            mov rcx, 0
+            call ExitProcess
+            
+            add rsp, 40
+            ret
+    
+        .end:
+            add rsp, 40
+            ret
