@@ -30,16 +30,16 @@ section .data
     TOKEN_COMMENT equ 0x07
     TOKEN_ENDOFFILE equ 0x08
 
-    NODE_STR db 0x01
-    NODE_INT db 0x02
-    NODE_FLO db 0x03
-    NODE_VAR db 0x04
-    NODE_ADD db 0x05
-    NODE_SUB db 0x06
-    NODE_MUL db 0x07
-    NODE_DIV db 0x08
-    NODE_MOD db 0x09
-    NODE_CALL db 0x0A
+    NODE_STR equ 0x01
+    NODE_INT equ 0x02
+    NODE_FLO equ 0x03
+    NODE_VAR equ 0x04
+    NODE_ADD equ 0x05
+    NODE_SUB equ 0x06
+    NODE_MUL equ 0x07
+    NODE_DIV equ 0x08
+    NODE_MOD equ 0x09
+    NODE_CALL equ 0x0A
 
 section .bss
     filepath resb 260
@@ -108,7 +108,7 @@ section .text
         .mapType:
             lea rcx, [.node_lookup]
             add rcx, rax
-            mov rcx, [rcx]
+            movzx ecx, byte [rcx]
             ; add the rest (left pointer, right pointer stuff)
 
             call AddNode
@@ -125,7 +125,7 @@ section .text
             call PeekToken
 
             mov rax, 1
-            cmp token_value, 40
+            cmp byte [token_value], 40
             jnz .mapType
             jmp .addCallNode
         
@@ -159,6 +159,11 @@ section .text
 
         .epilogue:
             add rsp, 40
+            pop rdi
+            pop r15
+            pop r14
+            pop r13
+            pop r12
             pop rsi
             pop rbp
             pop rbx
