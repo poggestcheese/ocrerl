@@ -1,1 +1,1 @@
-print(str(1 + 1)) // function
+print(2*(1+1))

@@ -4,7 +4,7 @@
     {
       "label": "Build Win64 NASM",
       "type": "shell",
-      "command": "call \"C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\main.asm\" -o \"${fileDirname}\\main.obj\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\lexer.asm\" -o \"${fileDirname}\\lexer.obj\" && link /DEBUG /SUBSYSTEM:CONSOLE /ENTRY:main \"${fileDirname}\\main.obj\" \"${fileDirname}\\lexer.obj\" kernel32.lib /OUT:\"${fileDirname}\\main.exe\"",
+      "command": "call \"C:\\Program Files (x86)\\Microsoft Visual Studio\\18\\BuildTools\\VC\\Auxiliary\\Build\\vcvars64.bat\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\main.asm\" -o \"${fileDirname}\\main.obj\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\lexer.asm\" -o \"${fileDirname}\\lexer.obj\" && nasm -f win64 -g -F cv8 \"${fileDirname}\\parser.asm\" -o \"${fileDirname}\\parser.obj\" && link /DEBUG /SUBSYSTEM:CONSOLE /ENTRY:main \"${fileDirname}\\main.obj\" \"${fileDirname}\\lexer.obj\" \"${fileDirname}\\parser.obj\" kernel32.lib /OUT:\"${fileDirname}\\main.exe\"",
       "options": {
         "shell": {
           "executable": "cmd.exe",

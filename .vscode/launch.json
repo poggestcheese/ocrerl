@@ -5,7 +5,7 @@
       "name": "Win64 NASM",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${fileDirname}\\${fileBasenameNoExtension}.exe",
+      "program": "${fileDirname}\\main.exe",
       "args": ["short-sample.erl"],
       "cwd": "${fileDirname}",
       "symbolSearchPath": "${fileDirname}",

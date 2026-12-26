@@ -26,6 +26,12 @@ struc Token
     .length: resd 1 ; length of the token
 endstruc
 
+struc Node
+    .opcode: resq 1
+    .left: resq 1
+    .right: resq 1
+endstruc
+
 section .data
     TOKEN_NONE db "[TOKEN_NONE]", 32, 0
     TOKEN_IDENTIFIER db "[TOKEN_IDENTIFIER]", 32, 0
@@ -53,6 +59,8 @@ section .bss
     errorCode resb 1
     tokens resb Token_size * 4096
     tokens_nextFree resq 1
+    ast resb Node_size * 4096
+    ast_nextFree resq 1
 
 section .text
     global main

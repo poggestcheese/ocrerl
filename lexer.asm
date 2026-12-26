@@ -1,6 +1,8 @@
 default rel
 extern CreateFileA, ReadFile, CloseHandle, GetLastError, tokens, tokens_nextFree, ClearBuffer
 
+; add escaping later?
+
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
     .pointer: resq 1 ; start pointer of the token relative to the file
