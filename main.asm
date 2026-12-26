@@ -456,6 +456,39 @@ section .text
     
     ; procedure - for debugging purposes
     PrintTokenBuffer:
-        lea rcx, [TOKEN_STRING]
-        call Print
+        push rbx
+        sub rsp, 32
+        mov rbx, 0
+        
+        .loop:
+            cmp rbx, qword [tokens_nextFree]
+
+            lea rcx, [tokens]
+            mov rax, [rcx + rbx]
+            mov rcx, 8
+            mul rcx
+
+            lea rdx, [.lookup]
+            add rax, rdx
+            mov rcx, [rax]
+            call Print
+
+            add rbx, 16
+            jmp .loop
+
+        add rsp, 32
+        pop rbx
         ret
+
+        .lookup:
+            a dq TOKEN_NONE
+            b dq TOKEN_IDENTIFIER
+            c dq TOKEN_STRING
+            d dq TOKEN_INTEGER
+            e dq TOKEN_FLOAT
+            f dq TOKEN_NEWLINE
+            g dq TOKEN_SYMBOL
+            h dq TOKEN_COMMENT
+            i dq TOKEN_INDENT
+            j dq TOKEN_DEDENT
+            k dq TOKEN_ENDOFFILE
