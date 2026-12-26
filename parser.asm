@@ -74,7 +74,9 @@ section .text
             cmp qword [token_pointer], rax
             jz .epilogue
 
-            
+
+
+            jmp .loop
 
         .epilogue:
             add rsp, 40
@@ -110,46 +112,18 @@ section .text
         ; update nextfree accorindgly
         ret
 
+    ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
+    ; returns a pointer to the operation's node in ast e.g. plus in rax
     ParseMaths:
         ; calls parsesingle for left and right, then 
     
+    ; function - adds a call node including nodes for the arguments inside, using the existing memory counters
+    ; returns a pointer to the call node in ast in rax
     ParseFunction:
         ; calls parsemaths for each argument
-        .addCallNode:
-            ; add call node and stuff
-
-            ; save the identifier to ast_data
-            ; first get the value of the identifier into the memory
-            mov rcx, [r13 + Token.pointer]
-            mov edx, dword [r13 + Token.length]
-            call ReadTokenValue
-
-            lea rcx, [token_value]
-            mov edx, dword [r13 + Token.length]
-            call AddToASTData
-
-            ; rax now contains the left pointer
-            mov [rsp + 32], rax
-
-            ; then put the arguments into the right pointer
-            ; do that somehow
-
-            mov rcx, NODE_CALL
-            mov rdx, [rsp + 32]
-            mov r8, rax
-            call AddNode
-
-            jmp .continue_loop
-        .checkForBrackets:
-            ; check if the next token is a symbol that is a bracket
-            mov rcx, rsi
-            call PeekToken
-
-            mov rax, 1
-            cmp byte [token_value], 40
-            jnz .mapType
-            jmp .addCallNode
     
+    ; function - adds a node for an identifier or integer or sm, using the existing memory counters
+    ; returns a pointer to the node in ast in rax
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
         ; calls parsemaths if the token is (
