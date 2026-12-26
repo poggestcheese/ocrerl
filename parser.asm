@@ -68,13 +68,18 @@ section .text
 
         sub rsp, 40
 
+        ; initialise the memory variables here
+        mov qword [token_pointer], 0
+
         .loop:
-            ; go through each token, and check what type it is
+            ; check if token pointer points to the end of the buffer
             mov rax, qword [tokens_nextFree]
             cmp qword [token_pointer], rax
             jz .epilogue
 
+            ; 
 
+            call ParseMaths
 
             jmp .loop
 
