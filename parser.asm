@@ -70,60 +70,15 @@ section .text
 
         .loop:
             ; go through each token, and check what type it is
-            cmp rsi, qword [rbp]
+            mov rax, qword [tokens_nextFree]
+            cmp qword [token_pointer], rax
             jz .epilogue
 
-            mov r13, rbx
-            add r13, rsi
-            mov eax, dword [r13 + Token.type] ; hex number up to 0x08 (token type)
-
-            ; make a proper node for it
-            ; check which type to assign it - for data, assign 1:1, for symbols analyse its content, for identifiers check for brackets
-            ; ignore newline, comment (continue loop)
-            ; if its end of file then stop the loop
-            mov r14, [ast]
-            add r14, [ast_nextFree]
-
             
-            cmp rax, 0x07
-            jz .continue_loop
-            cmp rax, 0x05
-            jz .continue_loop
-            cmp rax, 0x00
-            jz .continue_loop
-            cmp rax, 0x08
-            jz .epilogue ; likely needs to change and add checks or sm idk
-            
-            jmp .mapType
-
-        .mapType:
-            lea rcx, [.node_lookup]
-            add rcx, rax
-            movzx ecx, byte [rcx]
-            ; add the rest (left pointer, right pointer stuff)
-
-            call AddNode
-
-            jmp .continue_loop
-        
-        .symbolToken:
-            mov rcx, [r13 + Token.pointer]
-            call AnalyseSymbolToken
-
-            ; then add the correct symbol node (plus, minus etc)
-
-            jmp .continue_loop
-
-        .continue_loop:
-            add rsi, Token_size
-            jmp .loop
 
         .epilogue:
             add rsp, 40
             ret
-        
-        .node_lookup:
-            db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO, NODE_ADD, NODE_SUB, NODE_MUL, NODE_DIV, NODE_MOD
     
     ; function - returns the value of the next token and stores it in token_value (ascii)
     ; rcx = offset from tokens buffer of current token
@@ -136,12 +91,6 @@ section .text
     ; rdx = length of token
     ; returns error code if failed
     ReadTokenValue:
-        ret
-    
-    ; function - finds the symbol type of a token and returns the value used in the node lookup table for it
-    ; rcx = start pointer of token
-    ; returns error code if failed
-    AnalyseSymbolToken:
         ret
 
     ; procedure - adds a node to the ast buffer
@@ -160,11 +109,12 @@ section .text
         ; add it byte by byte, incrementing the location starting with nextfree
         ; update nextfree accorindgly
         ret
-    
 
     ParseMaths:
+        ; calls parsesingle for left and right, then 
     
     ParseFunction:
+        ; calls parsemaths for each argument
         .addCallNode:
             ; add call node and stuff
 
@@ -201,3 +151,5 @@ section .text
             jmp .addCallNode
     
     ParseSingle:
+        ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
+        ; calls parsemaths if the token is (
