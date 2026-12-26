@@ -460,11 +460,13 @@ section .text
         sub rsp, 32
         mov rbx, 0
         
+        Breakpoint:
         .loop:
             cmp rbx, qword [tokens_nextFree]
+            jae .end
 
             lea rcx, [tokens]
-            mov rax, [rcx + rbx]
+            mov rax, [rcx + rbx] ; should contain a number between 0x00 and 0x0A
             mov rcx, 8
             mul rcx
 
@@ -476,9 +478,10 @@ section .text
             add rbx, 16
             jmp .loop
 
-        add rsp, 32
-        pop rbx
-        ret
+        .end:
+            add rsp, 32
+            pop rbx
+            ret
 
         .lookup:
             a dq TOKEN_NONE
