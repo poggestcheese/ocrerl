@@ -7,6 +7,9 @@ extern ReadFile
 extern SetFilePointerEx
 extern OpenFile
 
+; wow this is getting very confusing
+; need to include order of operations somehow
+
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
     .pointer: resq 1 ; start pointer of the token relative to the file
@@ -45,6 +48,7 @@ section .bss
     filepath resb 260
     file_handle resq 1
     token_value resb 4096
+    token_pointer resq 1
 
 section .text
     global ParseTokens
@@ -62,18 +66,8 @@ section .text
         ; for an identifier followed by a bracket, add a new node with the type of node being NODE_CALL, left pointer being the identifier name, right pointer to a buffer full of the arguments
         ; for a mathematical operator, add new node with type of node being NODE_[operator here], left pointer to the left int/float/identifier node, right pointer to the right int/float/identifier node
 
-        push rbx ; tokens buffer pointer
-        push rbp ; tokens_nextFree pointer
-        push rsi ; current offset from start of tokens buffer
-        push r12 ; offset from start of tokens buffer of previous node
-        push r13 ; pointer to current token in tokens_buffer
-        push r14 ; pointer to next free slot in ast buffer
-        push r15
-        push rdi ; filepath pointer
         sub rsp, 40
-        
-        mov rbx, rdx
-        mov rbp, r8
+
         .loop:
             ; go through each token, and check what type it is
             cmp rsi, qword [rbp]
@@ -81,7 +75,7 @@ section .text
 
             mov r13, rbx
             add r13, rsi
-            mov rax, [r13 + Token.type] ; hex number up to 0x08
+            mov eax, dword [r13 + Token.type] ; hex number up to 0x08 (token type)
 
             ; make a proper node for it
             ; check which type to assign it - for data, assign 1:1, for symbols analyse its content, for identifiers check for brackets
@@ -90,10 +84,7 @@ section .text
             mov r14, [ast]
             add r14, [ast_nextFree]
 
-            cmp rax, 0x01
-            jz .checkForBrackets
-            cmp rax, 0x06
-            jz .symbolToken
+            
             cmp rax, 0x07
             jz .continue_loop
             cmp rax, 0x05
@@ -103,7 +94,7 @@ section .text
             cmp rax, 0x08
             jz .epilogue ; likely needs to change and add checks or sm idk
             
-            jmp .mapTypeAndAddNode
+            jmp .mapType
 
         .mapType:
             lea rcx, [.node_lookup]
@@ -112,6 +103,8 @@ section .text
             ; add the rest (left pointer, right pointer stuff)
 
             call AddNode
+
+            jmp .continue_loop
         
         .symbolToken:
             mov rcx, [r13 + Token.pointer]
@@ -119,39 +112,7 @@ section .text
 
             ; then add the correct symbol node (plus, minus etc)
 
-        .checkForBrackets:
-            ; check if the next token is a symbol that is a bracket
-            mov rcx, rsi
-            call PeekToken
-
-            mov rax, 1
-            cmp byte [token_value], 40
-            jnz .mapType
-            jmp .addCallNode
-        
-        .addCallNode:
-            ; add call node and stuff
-
-            ; save the identifier to ast_data
-            ; first get the value of the identifier into the memory
-            mov rcx, [r13 + Token.pointer]
-            mov edx, dword [r13 + Token.length]
-            call ReadTokenValue
-
-            lea rcx, [token_value]
-            mov edx, dword [r13 + Token.length]
-            call AddToASTData
-
-            ; rax now contains the left pointer
-            mov [rsp + 32], rax
-
-            ; then put the arguments into the right pointer
-            ; do that somehow
-
-            mov rcx, NODE_CALL
-            mov rdx, [rsp + 32]
-            mov r8, rax
-            call AddNode
+            jmp .continue_loop
 
         .continue_loop:
             add rsi, Token_size
@@ -159,14 +120,6 @@ section .text
 
         .epilogue:
             add rsp, 40
-            pop rdi
-            pop r15
-            pop r14
-            pop r13
-            pop r12
-            pop rsi
-            pop rbp
-            pop rbx
             ret
         
         .node_lookup:
@@ -207,3 +160,44 @@ section .text
         ; add it byte by byte, incrementing the location starting with nextfree
         ; update nextfree accorindgly
         ret
+    
+
+    ParseMaths:
+    
+    ParseFunction:
+        .addCallNode:
+            ; add call node and stuff
+
+            ; save the identifier to ast_data
+            ; first get the value of the identifier into the memory
+            mov rcx, [r13 + Token.pointer]
+            mov edx, dword [r13 + Token.length]
+            call ReadTokenValue
+
+            lea rcx, [token_value]
+            mov edx, dword [r13 + Token.length]
+            call AddToASTData
+
+            ; rax now contains the left pointer
+            mov [rsp + 32], rax
+
+            ; then put the arguments into the right pointer
+            ; do that somehow
+
+            mov rcx, NODE_CALL
+            mov rdx, [rsp + 32]
+            mov r8, rax
+            call AddNode
+
+            jmp .continue_loop
+        .checkForBrackets:
+            ; check if the next token is a symbol that is a bracket
+            mov rcx, rsi
+            call PeekToken
+
+            mov rax, 1
+            cmp byte [token_value], 40
+            jnz .mapType
+            jmp .addCallNode
+    
+    ParseSingle:
