@@ -52,7 +52,8 @@ section .text
         ; comment = slash (only set this as token type if the character before was also a slash, so check if current token type is symbol, then check the character start pointer in file, only change if those parameters met)
         ; eof = no more bytes left to read
         ; throw syntax error if current token is string
-        ; for indents keep a register with current indentation level, if the number of tabs is higher than that then update the register and send [INDENT] for every extra tab, if lower send [DEDENT] for every fewer tab
+
+        ; FOR slash, 
 
         push rbx ; current token type
         push rbp ; current token start pointer relative to file offset
@@ -62,7 +63,9 @@ section .text
         push r13 ; current chunk, starting from 0
         push r14 ; current character ascii
         push r15 ; type of quotation mark used to open a string (ascii value)
-        sub rsp, 40
+
+        ; store previous character ascii in [rsp + 32]
+        sub rsp, 56
 
         call OpenFile
         cmp rax, -1
@@ -126,7 +129,7 @@ section .text
                     cmp rax, TOKEN_STRING
                     jz .stringCheck
                     cmp rax, TOKEN_SYMBOL
-                    jz .endToken
+                    jz .symbolCheck
                     cmp rax, TOKEN_IDENTIFIER
                     jz .continueToken
                     cmp rax, TOKEN_FLOAT
@@ -135,16 +138,25 @@ section .text
                     jz .continueToken
                     cmp rax, TOKEN_NEWLINE
                     jz .endToken
-                    cmp rax, TOKEN_COMMENT
-                    jz .continueToken
                     cmp rax, TOKEN_ENDOFFILE
                     jz .lexerError
-
-                    ; do dedent and indent
                     
                     .stringCheck:
                         cmp r14, r15
                         jz .bypassCheck
+                        jmp .continueToken
+                    
+                    .symbolCheck:
+                        cmp [rsp + 32], r14
+                        jz .commentCheck
+                        jmp .endToken
+                    
+                    .commentCheck:
+                        cmp r14, 47
+                        ; double slash, convert current token to comment and continue
+                        jnz .endToken
+
+                        mov rbx, TOKEN_COMMENT
                         jmp .continueToken
                     
                 .startToken:
@@ -184,6 +196,8 @@ section .text
                 .continueToken:
                     inc rsi
                     inc rdi
+
+                    mov qword [rsp + 32], r14
                     jmp .loop
 
                 .endToken:
@@ -305,7 +319,7 @@ section .text
             jmp .epilogue
 
         .epilogue:
-            add rsp, 40
+            add rsp, 56
             pop r15
             pop r14
             pop r13
@@ -420,4 +434,4 @@ section .text
         ret
 
         .ascii_lookup:
-            db TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_INDENT, TOKEN_NEWLINE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_SYMBOL, TOKEN_STRING, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_STRING, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_FLOAT, TOKEN_COMMENT, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_NONE
+            db TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NEWLINE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_NONE, TOKEN_SYMBOL, TOKEN_STRING, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_STRING, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_FLOAT, TOKEN_SYMBOL, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_INTEGER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_IDENTIFIER, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_SYMBOL, TOKEN_NONE

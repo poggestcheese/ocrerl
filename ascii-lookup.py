@@ -45,9 +45,6 @@ asciiTable[ord('.')] = 'TOKEN_FLOAT'
 # newline - lf
 asciiTable[10] = 'TOKEN_NEWLINE'
 
-# comment - slash
-asciiTable[ord('/')] = 'TOKEN_COMMENT'
-
 # indent and dedent - tab
 asciiTable[9] = 'TOKEN_INDENT'
 

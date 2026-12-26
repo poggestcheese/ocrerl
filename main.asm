@@ -502,10 +502,6 @@ section .text
             cmp rax, 0x07
             jz .comment
             cmp rax, 0x08
-            jz .indent
-            cmp rax, 0x09
-            jz .dedent
-            cmp rax, 0x0A
             jz .endoffile
 
         .end:
@@ -543,14 +539,6 @@ section .text
 
         .comment:
             lea rcx, [TOKEN_COMMENT]
-            jmp .print
-        
-        .indent:
-            lea rcx, [TOKEN_INDENT]
-            jmp .print
-        
-        .dedent:
-            lea rcx, [TOKEN_DEDENT]
             jmp .print
         
         .endoffile:
