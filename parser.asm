@@ -28,19 +28,20 @@ section .data
     TOKEN_COMMENT equ 0x07
     TOKEN_ENDOFFILE equ 0x08
 
-    NODE_STR equ 0x01
-    NODE_INT equ 0x02
-    NODE_FLO equ 0x03
-    NODE_VAR equ 0x04
-    NODE_ADD equ 0x05
-    NODE_SUB equ 0x06
-    NODE_MUL equ 0x07
-    NODE_DIV equ 0x08
-    NODE_MOD equ 0x09
+    NODE_STR db 0x01
+    NODE_INT db 0x02
+    NODE_FLO db 0x03
+    NODE_VAR db 0x04
+    NODE_ADD db 0x05
+    NODE_SUB db 0x06
+    NODE_MUL db 0x07
+    NODE_DIV db 0x08
+    NODE_MOD db 0x09
 
 section .bss
     filepath resb 260
     file_handle resq 1
+    token_value resb 4096
 
 section .text
     global ParseTokens
@@ -62,8 +63,11 @@ section .text
         push rbp ; tokens_nextFree pointer
         push rsi ; current offset from start of tokens buffer
         push r12 ; offset from start of tokens buffer of previous node
+        push r13 ; pointer to current token in tokens_buffer
+        push r14 ; pointer to next free slot in ast buffer
+        push r15
         push rdi ; filepath pointer
-        sub rsp, 32
+        sub rsp, 40
         
         mov rbx, rdx
         mov rbp, r8
@@ -72,23 +76,49 @@ section .text
             cmp rsi, qword [rbp]
             jz .epilogue
 
-            mov rax, rbx
-            add rax, rsi
-            mov rax, [rax + Token.type] ; hex number up to 0x08
+            mov r13, rbx
+            add r13, rsi
+            mov rax, [r13 + Token.type] ; hex number up to 0x08
 
             ; make a proper node for it
             ; check which type to assign it - for data, assign 1:1, for symbols analyse its content, for identifiers check for brackets
-            ; ignore newline, comment
+            ; ignore newline, comment (continue loop)
             ; if its end of file then stop the loop
-            mov rcx, [ast]
-            add rcx, [ast_nextFree]
+            mov r14, [ast]
+            add r14, [ast_nextFree]
 
-            cmp 
+            cmp rax, 0x01
+            jz .checkForBrackets
+            cmp rax, 0x06
+            jz .symbolToken
+            cmp rax, 0x07
+            jz .continue_loop
+            cmp rax, 0x05
+            jz .continue_loop
+            cmp rax, 0x00
+            jz .continue_loop
+            cmp rax, 0x08
+            jz .epilogue ; likely needs to change and add checks or sm idk
+            
+            jmp .mapTypeAndAddNode
 
-            lea rdx, [.node_lookup]
-            add rdx, rax
+        .mapTypeAndAddNode:
+            lea rcx, [.node_lookup]
+            add rcx, rax
+            mov rcx, [rcx]
 
-            mov qword [rcx + Node.opcode], rdx
+            mov qword [r14 + Node.opcode], rcx
+        
+        .symbolToken:
+            ; rax = symbol (0x06)
+            ; check which symbol it is
+            mov rcx, [r8 + Token.pointer]
+            mov rdx, 1
+            mov r8, rdi
+            call ReadTokenValue
+
+        .checkForBrackets:
+            ; check if the next token is a symbol that is a bracket
 
         .continue_loop:
             add rsi, Token_size
@@ -98,14 +128,15 @@ section .text
             db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO
 
         .epilogue:
-            add rsp, 32
+            add rsp, 40
             pop rsi
             pop rbp
             pop rbx
             ret
-        
-    AddNode:
     
     PeekToken:
     
+    ; function -
     ReadTokenValue:
+    
+    AnalyseSymbolToken:
