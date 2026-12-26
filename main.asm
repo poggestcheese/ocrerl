@@ -19,6 +19,7 @@ extern TokeniseSourceCode
 extern ExitProcess
 extern Sleep
 extern GetLastError
+extern ParseTokens
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -48,19 +49,22 @@ section .data
     ; add line tracker in lexer later maybe
     unclosed_string db "SyntaxError: Unclosed string at line [tbc]", 13, 10, 0
     lexer_error db "ERLError: Fatal lexer error"
+    maxTokens equ 4096
 
 section .bss
     filepath resb 260
     filepath_nextFree resq 1
     stdout_handle resq 1
-    ascii_string resb 4096
+    ascii_string resb maxTokens
     ascii_string_nextFree resq 1
     charsWritten resd 1
     errorCode resb 1
-    tokens resb Token_size * 4096
+    tokens resb Token_size * maxTokens
     tokens_nextFree resq 1
-    ast resb Node_size * 4096
+    ast resb Node_size * maxTokens
     ast_nextFree resq 1
+    ast_data resb 32 * maxTokens
+    ast_data_nextFree resq 1
 
 section .text
     global main
@@ -88,6 +92,11 @@ section .text
         ; check for any errors
         mov rcx, rax
         call CheckTokenisationErrors
+
+        lea rcx, [filepath]
+        lea rdx, [tokens]
+        lea r8, [tokens_nextFree]
+        call ParseTokens
 
         call PrintTokenBuffer
 

@@ -32,7 +32,8 @@ section .bss
 
 section .text
     global TokeniseSourceCode
-    global TokeniseSourceCode.breakpoint
+    global OpenFile
+    global CloseFile
 
     ; function - tokenises the source code (duh)
     ; rcx = pointer to filepath
@@ -239,7 +240,6 @@ section .text
                         jmp .bypassCheck
                     
                     .checkFloat:
-                        .breakpoint:
                         cmp r12, TOKEN_FLOAT
                         jnz .bypassCheck
 
