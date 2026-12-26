@@ -20,6 +20,7 @@ extern tokens
 extern tokens_nextFree
 extern ExitProcess
 extern Sleep
+extern GetLastError
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -47,6 +48,7 @@ section .bss
     ascii_string resb 4096
     ascii_string_nextFree resq 1
     charsWritten resd 1
+    errorCode resb 1
 
 section .text
     global main
@@ -345,9 +347,10 @@ section .text
         mov qword [rsp + 32], 0
         call WriteConsoleA
 
-        add rsp, 48
-        pop r12
-        ret
+        .end:
+            add rsp, 48
+            pop r12
+            ret
     
     ; procedure - parses an argument passed in the console and saves it to memory
     ; rcx = pointer to the start of a null terminated string
@@ -457,7 +460,6 @@ section .text
         push rbp ; current token being read
         lea rbx, [tokens]
         mov rbp, 0 ; (offset)
-        Breakpoint:
         sub rsp, 40
 
         .loop:
