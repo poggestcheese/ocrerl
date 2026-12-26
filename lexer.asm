@@ -21,9 +21,7 @@ section .data
     TOKEN_NEWLINE equ 0x05
     TOKEN_SYMBOL equ 0x06
     TOKEN_COMMENT equ 0x07
-    TOKEN_INDENT equ 0x08
-    TOKEN_DEDENT equ 0x09
-    TOKEN_ENDOFFILE equ 0x0A
+    TOKEN_ENDOFFILE equ 0x08
 
 section .bss
     file_handle resq 1
