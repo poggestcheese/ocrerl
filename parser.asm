@@ -61,19 +61,41 @@ section .text
         push rbx ; tokens buffer pointer
         push rbp ; tokens_nextFree pointer
         push rsi ; current offset from start of tokens buffer
+        push r12 ; offset from start of tokens buffer of previous node
+        push rdi ; filepath pointer
         sub rsp, 32
         
         mov rbx, rdx
         mov rbp, r8
         .loop:
-            ; go through each token
+            ; go through each token, and check what type it is
             cmp rsi, qword [rbp]
             jz .epilogue
 
+            mov rax, rbx
+            add rax, rsi
+            mov rax, [rax + Token.type] ; hex number up to 0x08
 
+            ; make a proper node for it
+            ; check which type to assign it - for data, assign 1:1, for symbols analyse its content, for identifiers check for brackets
+            ; ignore newline, comment
+            ; if its end of file then stop the loop
+            mov rcx, [ast]
+            add rcx, [ast_nextFree]
 
+            cmp 
+
+            lea rdx, [.node_lookup]
+            add rdx, rax
+
+            mov qword [rcx + Node.opcode], rdx
+
+        .continue_loop:
             add rsi, Token_size
             jmp .loop
+        
+        .node_lookup:
+            db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO
 
         .epilogue:
             add rsp, 32
