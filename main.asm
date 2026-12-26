@@ -459,15 +459,20 @@ section .text
         push rbx
         sub rsp, 32
         mov rbx, 0
-
-        jmp .symbol
         
+        Breakpoint:
         .loop:
-            cmp rbx, qword [tokens_nextFree]
+            xor rcx, rcx 
+
+            movzx rax, byte [tokens_nextFree]
+
+            cmp rbx, rax
             jae .end
 
+            jmp .symbol
+
             lea rcx, [tokens]
-            movzx rax, byte [rcx + rbx] ; should contain a number between 0x00 and 0x0A
+            mov eax, dword [rcx + rbx] ; should contain a number between 0x00 and 0x0A
 
             cmp rax, 0x00
             jz .none
