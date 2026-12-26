@@ -16,8 +16,6 @@ extern GetCommandLineA
 extern GetStdHandle
 extern WriteConsoleA
 extern TokeniseSourceCode
-extern tokens
-extern tokens_nextFree
 extern ExitProcess
 extern Sleep
 extern GetLastError
@@ -49,11 +47,15 @@ section .bss
     ascii_string_nextFree resq 1
     charsWritten resd 1
     errorCode resb 1
+    tokens resb Token_size * 4096
+    tokens_nextFree resq 1
 
 section .text
     global main
     global Breakpoint
     global AppendToBuffer
+    global tokens
+    global tokens_nextFree
     main:
         sub rsp, 40
 
@@ -462,14 +464,10 @@ section .text
         
         Breakpoint:
         .loop:
-            xor rcx, rcx 
-
-            movzx rax, byte [tokens_nextFree]
+            mov rax, qword [tokens_nextFree]
 
             cmp rbx, rax
             jae .end
-
-            jmp .symbol
 
             lea rcx, [tokens]
             mov eax, dword [rcx + rbx] ; should contain a number between 0x00 and 0x0A

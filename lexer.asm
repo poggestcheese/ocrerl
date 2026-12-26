@@ -1,5 +1,5 @@
 default rel
-extern CreateFileA, ReadFile, CloseHandle, GetLastError
+extern CreateFileA, ReadFile, CloseHandle, GetLastError, tokens, tokens_nextFree
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -29,14 +29,9 @@ section .bss
     file_handle resq 1
     file_buffer resb bytesToRead
     bytesRead resd 1
-    tokens resb Token_size * 4096
-    tokens_nextFree resq 1
 
 section .text
     global TokeniseSourceCode
-    global TokeniseSourceCode.breakpoint
-    global tokens
-    global tokens_nextFree
 
     ; function - tokenises the source code (duh)
     ; rcx = pointer to filepath
