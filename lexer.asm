@@ -226,7 +226,7 @@ section .text
                     
                     .checkFloat:
                         cmp r12, TOKEN_FLOAT
-                        jnz .bypassCheck
+                        jz .bypassCheck
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken

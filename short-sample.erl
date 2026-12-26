@@ -1,1 +1,2 @@
-"H"
+// hello world
+print("stuff")
