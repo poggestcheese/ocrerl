@@ -467,31 +467,80 @@ section .text
 
             lea rcx, [tokens]
             mov rax, [rcx + rbx] ; should contain a number between 0x00 and 0x0A
-            mov rcx, 8
-            mul rcx
 
-            lea rdx, [.lookup]
-            add rax, rdx
-            mov rcx, [rax]
-            call Print
-
-            add rbx, 16
-            jmp .loop
+            cmp rax, 0x00
+            jz .none
+            cmp rax, 0x01
+            jz .identifier
+            cmp rax, 0x02
+            jz .string
+            cmp rax, 0x03
+            jz .integer
+            cmp rax, 0x04
+            jz .float
+            cmp rax, 0x05
+            jz .newline
+            cmp rax, 0x06
+            jz .symbol
+            cmp rax, 0x07
+            jz .comment
+            cmp rax, 0x08
+            jz .indent
+            cmp rax, 0x09
+            jz .dedent
+            cmp rax, 0x0A
+            jz .endoffile
 
         .end:
             add rsp, 32
             pop rbx
             ret
 
-        .lookup:
-            a dq TOKEN_NONE
-            b dq TOKEN_IDENTIFIER
-            c dq TOKEN_STRING
-            d dq TOKEN_INTEGER
-            e dq TOKEN_FLOAT
-            f dq TOKEN_NEWLINE
-            g dq TOKEN_SYMBOL
-            h dq TOKEN_COMMENT
-            i dq TOKEN_INDENT
-            j dq TOKEN_DEDENT
-            k dq TOKEN_ENDOFFILE
+        .identifier:
+            lea rcx, [TOKEN_IDENTIFIER]
+            jmp .print
+        
+        .none:
+            lea rcx, [TOKEN_NONE]
+            jmp .print
+        
+        .string:
+            lea rcx, [TOKEN_STRING]
+            jmp .print
+        
+        .integer:
+            lea rcx, [TOKEN_INTEGER]
+            jmp .print
+        
+        .float:
+            lea rcx, [TOKEN_FLOAT]
+            jmp .print
+        
+        .newline:
+            lea rcx, [TOKEN_NEWLINE]
+            jmp .print
+        
+        .symbol:
+            lea rcx, [TOKEN_SYMBOL]
+            jmp .print
+
+        .comment:
+            lea rcx, [TOKEN_COMMENT]
+            jmp .print
+        
+        .indent:
+            lea rcx, [TOKEN_INDENT]
+            jmp .print
+        
+        .dedent:
+            lea rcx, [TOKEN_DEDENT]
+            jmp .print
+        
+        .endoffile:
+            lea rcx, [TOKEN_ENDOFFILE]
+            jmp .print
+        
+        .print:
+            call Print
+            add rbx, 16
+            jmp .loop
