@@ -152,7 +152,6 @@ section .text
                         jmp .endToken
                     
                     .commentCheck:
-                        .breakpoint:
                         cmp r14, 47
                         ; double slash, convert current token to comment and continue
                         jnz .endToken
@@ -238,8 +237,9 @@ section .text
                         jmp .bypassCheck
                     
                     .checkFloat:
+                        .breakpoint:
                         cmp r12, TOKEN_FLOAT
-                        jz .bypassCheck
+                        jnz .bypassCheck
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
