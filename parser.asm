@@ -376,7 +376,7 @@ section .text
         ; check the token type
         mov rcx, [token_pointer]
         add rcx, rbp
-        mov rsi, byte [rcx + Token.type] ; token type 0x00 0x01
+        movzx esi, byte [rcx + Token.type] ; token type 0x00 0x01
 
         lea rdx, [.additional_checks_lookup]
         mov rax, 0
@@ -444,6 +444,22 @@ section .text
             mov rdx, 0
             mov r8, 0
             call AddNode
+
+            ; add the data to ast_data
+            ; first get the data into memory
+
+            lea rcx, [token_value]
+            mov rax, [token_pointer]
+            add rax, rbp
+            mov eax, dword [rax + Token.length]
+            mov rdx, rax
+            call AddToASTData
+            ; uhh for numbers this adds them to the buffer as their ascii values
+            ; so this is actually only good for identifiers and strings oops
+            ; also the speech marks of strings are also saved lol
+            ; yh gonna need to add branching for each different token type here
+
+            add qword [token_pointer], Token_size
             jmp .epilogue
         
         .create_call_node:
