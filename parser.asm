@@ -301,10 +301,6 @@ section .text
         mov byte [errored], 1
         cmp rax, 0
         jz .epilogue
-
-        mov rcx, [token_pointer]
-        add rcx, Token_size
-        mov qword [token_pointer], rcx
         mov rsi, rax
 
         ; now on the maths operator..
@@ -376,6 +372,7 @@ section .text
         mov rbx, rcx
         mov rbp, rdx
         mov rdi, r8
+        mov r12, 32 ; current stack offset
         sub rsp, 32
 
         mov byte [errored], 1
@@ -410,11 +407,23 @@ section .text
         ; with each process continue appending to the stack
         ; then add the pointers collected by the stack into ast_data
         ; then get that pointer and put it in right pointer
-        mov r12, 32 ; current stack offset
         .loop:
             .checks:
-                mov rax, [token_pointer]
-                add rax, rbp
+                ; a growing stack maybe
+                ; if r12 mod 16 is 0, sub rsp, 16
+
+                mov rax, r12
+                mov rcx, 16
+                div rcx
+                cmp rdx, 0
+                jnz .continue_checks
+
+                .adjust_stack:
+                    sub rsp, 16
+                
+                .continue_checks:
+                    mov rax, [token_pointer]
+                    add rax, rbp
 
                 ; check if its a symbol, and check for unexpected tokens or tokens to skip
                 mov ecx, dword [rax + Token.type]
@@ -454,7 +463,15 @@ section .text
 
             .processArg:
                 ; token_pointer is pointing to a string, identifier, int or float
-
+                ; call ParseMaths to parse each arg and add it as a node
+                mov rcx, rbx
+                mov rdx, rbp
+                mov r8, rdi
+                call ParseMaths
+                ; rax now contains pointer to node
+                mov [rsp + r12], rax
+                add r12, 8
+                jmp .loop
 
         .finishArgParsing:
             mov rcx, NODE_CALL
@@ -466,7 +483,7 @@ section .text
             jmp .epilogue
 
         .epilogue:
-            add rsp, 32
+            add rsp, r12
             pop r12
             pop rsi
             pop rdi
