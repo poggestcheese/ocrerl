@@ -56,7 +56,6 @@ section .bss
     token_value_nextFree resq 1
     token_pointer resq 1
     errored resb 1
-    arg_pool resq 256
 
 section .text
     global ParseTokens
@@ -365,11 +364,13 @@ section .text
         push rbp ; tokens pointer
         push rdi ; tokens_nextfree pointer
         push rsi ; node value
-        push r12
+        push r12 ; current stack pointer
         mov rbx, rcx
         mov rbp, rdx
         mov rdi, r8
         sub rsp, 32
+
+        mov byte [errored], 1
 
         ; currently pointing to the identifier token
         ; manually add it to avoid infinite loop in parsesingle
@@ -381,6 +382,7 @@ section .text
         mov r8, rbx
         call ReadTokenValue
 
+        mov 
         cmp rax, 0
         jnz .epilogue
 
@@ -397,7 +399,8 @@ section .text
         ; now pointing to the first argument
 
         ; keep processing each argument with parsemaths, move forward, if its a comma move forward again, if its a ) end loop
-        ; with each process continue appending to arg_pool
+        ; after loop consume another token ready for next function
+        ; with each process continue appending to the stack
         ; then add the pointers collected by arg_pool into ast_data
         ; then get that pointer and put it in right pointer
         .loop:
@@ -405,9 +408,11 @@ section .text
 
         mov rcx, NODE_CALL
         mov rdx, 0
-        mov r8
+        mov r8 ; tbc
         mov r9, rsi
         call AddNode
+        mov byte [errored], 0
+        jmp .epilogue
 
         .epilogue:
             add rsp, 32
@@ -435,6 +440,8 @@ section .text
         mov rbp, rdx
         mov rdi, r8
         sub rsp, 40
+
+        mov byte [errored], 1
 
         ; check the token type
         mov rcx, [token_pointer]
@@ -576,6 +583,8 @@ section .text
             mov r9, rax
             call AddNode
             add qword [token_pointer], Token_size
+
+            mov byte [errored], 0
             jmp .epilogue
         
         .create_call_node:
