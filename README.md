@@ -53,7 +53,7 @@ ocrerl.exe foo.erl
 Expected output:
 ```
 [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_ENDOFFILE]
-(ast stuff here)
+[NODE_INT] [NODE_INT] [NODE_ADD]
 ```
 
 Given another source file:
@@ -69,5 +69,5 @@ ocrerl.exe bar.erl
 Expected output:
 ```
 [TOKEN_COMMENT] [TOKEN_NEWLINE] [TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_STRING] [TOKEN_SYMBOL] [TOKEN_ENDOFFILE]
-(ast stuff here)
+[NODE_VAR] [NODE_STRING] [NODE_CALL]
 ```

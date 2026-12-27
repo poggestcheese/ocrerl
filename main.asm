@@ -124,8 +124,6 @@ section .text
         mov rcx, rax
         call CheckErrors
 
-        Breakpoint:
-
         call PrintTokenBuffer
 
         lea rcx, [newline]
@@ -705,7 +703,7 @@ section .text
         
         .print:
             call Print
-            add rbx, Token_size
+            add rbx, Node_size
             jmp .loop
 
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
