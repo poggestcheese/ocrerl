@@ -45,7 +45,6 @@ section .data
     NODE_CALL equ 0x0A
 
 section .bss
-    filepath resb 260
     file_handle resq 1
     token_value resb 4096
     token_pointer resq 1
@@ -61,43 +60,91 @@ section .text
     ParseTokens:
         ; idk this is pretty hard, ill list how i would parse the example
         ; print(2*(1+1)) ([TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_SYMBOL])
-    
-        ; for an integer/string/float/identifier by itself, process that as an indiviudal node with left pointer to the data
-        ; for an identifier followed by a bracket, add a new node with the type of node being NODE_CALL, left pointer being the identifier name, right pointer to a buffer full of the arguments
-        ; for a mathematical operator, add new node with type of node being NODE_[operator here], left pointer to the left int/float/identifier node, right pointer to the right int/float/identifier node
+        ; parsemaths handles anything to do with maths, logic or things in brackets (excl functions), calls parsesingle for each identifier/number
+        ; parsesingle handles any single numbers or identifiers, calls parsefunction for any functions by peeking ahead
+        ; parsefunction handles any functions
 
-        sub rsp, 40
+        ; so so this is just a wrapper function to make sure things keep on going
+        ; and also to skip any newlines and other useless stuff
+
+        push rbx ; filepath
+        push rbp ; tokens buffer
+        push rsi ; nextfree
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rsi, r8
+        sub rsp, 32
 
         ; initialise the memory variables here
         mov qword [token_pointer], 0
 
         .loop:
             ; check if token pointer points to the end of the buffer
-            mov rax, qword [tokens_nextFree]
+            mov rax, qword [rsi]
             cmp qword [token_pointer], rax
             jz .epilogue
 
-            ; 
+            ; check token type, skip if its a comment or newline etc
+            mov rax, [token_pointer]
+            add rax, rbp
+            mov eax, dword [rax + Token.type]
 
+            lea rcx, [.token_lookup]
+            add rcx, rax
+            jmp [rcx]
+        
+        .proceed:
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rsi
             call ParseMaths
 
+            jmp .skip
+        
+        .skip:
+            mov rax, qword [token_pointer]
+            add rax, Token_size
+            mov qword [token_pointer], rax
             jmp .loop
 
+        .token_lookup:
+            dq .skip, .proceed, .proceed, .proceed, .skip, .proceed, .skip, .skip
+
         .epilogue:
-            add rsp, 40
+            add rsp, 32
+            pop rsi
+            pop rbp
+            pop rbx
             ret
     
     ; function - returns the value of the next token and stores it in token_value (ascii)
     ; rcx = offset from tokens buffer of current token
     ; returns error code if failed
     PeekToken:
+
         ret
     
     ; function - fetches the value of a token, and stores it in token_value (ascii)
     ; rcx = start pointer of token
     ; rdx = length of token
+    ; r8 = pointer to filepath
     ; returns error code if failed
     ReadTokenValue:
+        push rbx
+        push rbp
+        push rsi
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rsi, r8
+        add rsp, 32
+
+        call OpenFile
+        call ReadFile
+
+        sub rsp, 32
+        pop rsi
+        pop rbp
+        pop rbx
         ret
 
     ; procedure - adds a node to the ast buffer
@@ -118,16 +165,25 @@ section .text
         ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
+    ; rcx = filepath pointer
+    ; rdx = tokens pointer
+    ; r8 = tokens_nextfree pointer
     ; returns a pointer to the operation's node in ast e.g. plus in rax
     ParseMaths:
         ; calls parsesingle for left and right, then 
     
     ; function - adds a call node including nodes for the arguments inside, using the existing memory counters
+    ; rcx = filepath pointer
+    ; rdx = tokens pointer
+    ; r8 = tokens_nextfree pointer
     ; returns a pointer to the call node in ast in rax
     ParseFunction:
         ; calls parsemaths for each argument
     
     ; function - adds a node for an identifier or integer or sm, using the existing memory counters
+    ; rcx = filepath pointer
+    ; rdx = tokens pointer
+    ; r8 = tokens_nextfree pointer
     ; returns a pointer to the node in ast in rax
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
