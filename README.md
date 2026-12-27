@@ -34,6 +34,7 @@ ocrerl.exe my-file.erl
 - Any mathematical expression involving two or more numbers doesn't work.
 - Special identifiers such as `if` and `for` are currently read as normal variables by the parser.
 - A maximum number of 8 arguments are allowed per function
+- A function call with no arguments doesn't work
 
 If you want to see what the syntax for ERL is like, check out this guide from OCR themselves: https://www.ocr.org.uk/Images/260952-pseudocode-guide.pdf
 

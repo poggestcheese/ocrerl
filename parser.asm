@@ -486,6 +486,7 @@ section .text
 
         .epilogue:
             add rsp, r13
+            pop r13
             pop r12
             pop rsi
             pop rdi
