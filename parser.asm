@@ -377,13 +377,34 @@ section .text
             jnz .epilogue
 
             mov rcx, byte [token_value]
-            mov 
+            sub rcx, 42
+            lea rax, [.identifier]
+            add rcx, rax
+
+            mov rax, 0
+            cmp rcx, 6
+            jae .epilogue
+            cmp rcx, 0
+            jb .epilogue
+
+            mov rax, [rcx] ; node value
+            jmp .epilogue
         
         .identifier:
             ; check for DIV MOD EXP
+            mov r8, rcx
+            mov rcx, [rdx + Token.pointer]
+            mov edx, 3
+            call ReadTokenValue
+
+            cmp rax, 0
+            jnz .epilogue
+
+            mov rcx, byte [token_value]
+            shl rcx, 4
         
         .symbol_lookup:
-
+            db NODE_MUL, NODE_ADD, 0, NODE_SUB, 0, NODE_DIV
 
         .epilogue:
             add rsp, 40
