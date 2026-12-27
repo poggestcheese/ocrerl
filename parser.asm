@@ -225,6 +225,9 @@ section .text
 
         add rax, rdx
         add rax, 8
+        ; round rax up so its in neat 8 bytes?
+        add rax, 7 ; move numbers 1-7 to the next multiple of 8
+        and rax, -8 ; set the bottom three bits to be 0
         mov qword [ast_data_nextFree], rax
 
         mov rax, 0 ; number of bytes written so far
