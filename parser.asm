@@ -375,8 +375,8 @@ section .text
         mov rbp, rdx
         mov rdi, r8
         mov r12, 32 ; current stack offset
-        sub rsp, 100
-        mov r13, 100
+        sub rsp, 104
+        mov r13, 104
 
         mov byte [errored], 1
 
