@@ -37,3 +37,35 @@ ocrerl.exe my-file.erl
 If you want to see what the syntax for ERL is like, check out this guide from OCR themselves: https://www.ocr.org.uk/Images/260952-pseudocode-guide.pdf
 
 **Advice for Terra Reviewer: Run short-sample.erl from the release to test that it works. If you want, you can create any code that is a simple mathematical expression e.g. 2 * 5 and it should also work fine. Variables/functions also work to be parsed, even though I haven't added assignments yet. For example, you can put print(1+1) and that should work too.**
+
+## Examples
+Given the following source file:
+`foo.erl`
+```
+1+1
+```
+Run the compiler:
+```bash
+ocrerl.exe foo.erl
+```
+Expected output:
+```
+[TOKEN_INTEGER] [TOKEN_SYMBOL] [TOKEN_INTEGER] [TOKEN_ENDOFFILE]
+(ast stuff here)
+```
+
+Given another source file:
+`bar.erl`
+```
+// Hello World!
+print("Hello World!")
+```
+Run the compiler:
+```bash
+ocrerl.exe bar.erl
+```
+Expected output:
+```
+[TOKEN_COMMENT] [TOKEN_NEWLINE] [TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_STRING] [TOKEN_SYMBOL] [TOKEN_ENDOFFILE]
+(ast stuff here)
+```

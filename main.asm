@@ -586,6 +586,10 @@ section .text
             add rbx, Token_size
             jmp .loop
     
+    ; procedure - for debugging purposes
+    PrintAST:
+        
+
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
     ; rcx = error code
     CheckErrors:

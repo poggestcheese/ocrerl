@@ -102,7 +102,7 @@ section .text
             ; check if token pointer points to the end of the buffer
             mov rax, qword [rsi]
             cmp qword [token_pointer], rax
-            jz .epilogue
+            jae .epilogue
 
             ; check token type, skip if its a comment or newline etc
             mov rax, [token_pointer]
@@ -121,7 +121,7 @@ section .text
             cmp byte [errored], 1
             jz .error
 
-            jmp .skip
+            jmp .loop
         
         .skip:
             mov rax, qword [token_pointer]
@@ -633,8 +633,10 @@ section .text
             ; read at Token.pointer + 1 for Token.length - 2 bytes
             mov rax, [token_pointer]
             add rax, rbp
-            mov rcx, qword [rax + Token.pointer + 1]
-            mov edx, dword [rax + Token.length - 2]
+            mov rcx, qword [rax + Token.pointer]
+            inc rcx
+            mov edx, dword [rax + Token.length]
+            sub edx, 2
             mov r8, rbx
             call ReadTokenValue
 
@@ -642,7 +644,14 @@ section .text
             jnz .epilogue
 
             ; pretty much identical to identifier now
-            jmp .save_identifier
+            lea rcx, [token_value]
+            mov rax, [token_pointer]
+            add rax, rbp
+            mov eax, dword [rax + Token.length]
+            mov rdx, rax
+            sub rdx, 2
+            call AddToASTData
+            jmp .restore
         
         .save_int:
             ; convert from ascii to actual thing
@@ -803,11 +812,13 @@ section .text
             cmp rax, 0
             jnz .epilogue
 
-            mov cl, byte [token_value]
+            movzx ecx, byte [token_value]
+            shl ecx, 8
+            movzx edx, byte [token_value + 1]
+            or ecx, edx
             shl rcx, 8
-            add cl, byte [token_value + 1]
-            shl rcx, 8
-            add cl, byte [token_value + 2]
+            movzx edx, byte [token_value + 2]
+            or ecx, edx
 
             ; essentially concatenated the three ascii numbers
             mov rax, NODE_DIV
