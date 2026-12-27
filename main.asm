@@ -9,6 +9,7 @@
 ; -2 = could not read file
 ; -11 = doubledot syntax error
 ; -12 = unclosed string syntax error
+; -13 = unexpected token
 ; -100 = lexer error
 
 default rel

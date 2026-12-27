@@ -6,6 +6,7 @@ extern ast_data_nextFree
 extern ReadFile
 extern SetFilePointerEx
 extern OpenFile
+extern ClearBuffer
 
 ; wow this is getting very confusing
 ; need to include order of operations somehow
@@ -43,14 +44,17 @@ section .data
     NODE_SUB equ 0x06
     NODE_MUL equ 0x07
     NODE_DIV equ 0x08
-    NODE_MOD equ 0x09
-    NODE_CALL equ 0x0A
+    NODE_QUO equ 0x09
+    NODE_MOD equ 0x0A
+    NODE_EXP equ 0x0B
+    NODE_CALL equ 0x0C
 
 section .bss
-    bytesRead resd 1
     file_handle resq 1
     token_value resb 4096
+    token_value_nextFree resq 1
     token_pointer resq 1
+    errored resb 1
 
 section .text
     global ParseTokens
@@ -78,6 +82,16 @@ section .text
         mov rsi, r8
         sub rsp, 32
 
+        lea rcx, [ast_data]
+        lea rdx, [ast_data_nextFree]
+        mov r8b, 1
+        call ClearBuffer
+
+        lea rcx, [ast]
+        lea rdx, [ast_nextFree]
+        mov r8b, 1
+        call ClearBuffer
+
         ; initialise the memory variables here
         mov qword [token_pointer], 0
 
@@ -101,6 +115,9 @@ section .text
             mov r8, rsi
             call ParseMaths
 
+            cmp byte [errored], 1
+            jz .error
+
             jmp .skip
         
         .skip:
@@ -111,6 +128,10 @@ section .text
 
         .token_lookup:
             dq .skip, .proceed, .proceed, .proceed, .proceed, .skip, .proceed, .skip, .skip
+        
+        .error:
+            mov rax, -13
+            jmp .epilogue
 
         .epilogue:
             add rsp, 32
@@ -148,7 +169,7 @@ section .text
     ; rcx = start pointer of token
     ; edx = length of token
     ; r8 = pointer to filepath
-    ; returns error code if failed (wip, add better error handling here)
+    ; returns error code if failed (wip, add better error handling here), 0 on success
     ReadTokenValue:
         push rbx ; start pointer
         push rbp ; length
@@ -157,6 +178,11 @@ section .text
         mov ebp, edx
         mov rsi, r8
         sub rsp, 48
+
+        lea rcx, [token_value]
+        lea rdx, [token_value_nextFree]
+        mov r8b, 1
+        call ClearBuffer
 
         mov rcx, rsi
         lea rdx, [file_handle]
@@ -175,12 +201,13 @@ section .text
         mov rcx, [file_handle]
         lea rdx, [token_value]
         mov r8d, ebp
-        lea r9, [bytesRead]
+        lea r9, dword [token_value_nextFree]
         mov qword [rsp + 32], 0
         call ReadFile
 
         lea rcx, [file_handle]
         call CloseFile
+        mov rax, 0
 
         .epilogue:
             add rsp, 48
@@ -253,7 +280,45 @@ section .text
     ; r8 = tokens_nextfree pointer
     ; returns a pointer to the operation's node in ast e.g. plus in rax
     ParseMaths:
-        ; calls parsesingle for left and right, then 
+        ; calls parsesingle for left and right
+        push rbx ; filepath pointer
+        push rbp ; tokens buffer pointer
+        push rdi ; tokens_nextfree pointer
+        push rsi ; left pointer
+        push r12 ; right pointer
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rdi, r8
+        sub rsp, 32
+
+        call ParseSingle
+
+        mov byte [errored], 1
+        cmp rax, 0
+        jz .epilogue
+
+        mov rcx, [token_pointer]
+        add rcx, Token_size
+        mov qword [token_pointer], rcx
+        mov rsi, rax
+
+        ; now on the maths operator..
+        ; check its a symbol, and a valid symbol
+
+        ; outsource to another function?
+        mov rcx, rbx
+        mov rdx, rbp
+        mov r8, rdi
+        call CheckOperator
+
+        .epilogue:
+            add rsp, 32
+            pop r12
+            pop rsi
+            pop rdi
+            pop rbp
+            pop rbx
+            ret
     
     ; function - adds a call node including nodes for the arguments inside, using the existing memory counters
     ; rcx = filepath pointer
@@ -267,7 +332,59 @@ section .text
     ; rcx = filepath pointer
     ; rdx = tokens pointer
     ; r8 = tokens_nextfree pointer
-    ; returns a pointer to the node in ast in rax
+    ; returns a pointer to the node in ast in rax, or 0 if unexpected token
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
         ; calls parsemaths if the token is (
+        ; check if the identifier is mod div or exp, as this is 
+    
+    ; function - checks if the current token is an operator
+    ; rcx = filepath poiner
+    ; rdx = tokens buffer poitner
+    ; r8 = tokens_nextfree pointer
+    ; returns 0 if it isn't, the relevant node type if it is, or an error code
+    CheckOperator:
+        sub rsp, 40
+
+        lea rdx, [tokens]
+        add rdx, [token_pointer] ; pointer to current token
+        mov r9, [rdx + Token.type] ; token type
+
+        ; check if its a symbol
+        mov rax, 0
+        cmp r9, TOKEN_SYMBOL
+        jz .symbol
+
+        cmp r9, TOKEN_IDENTIFIER
+        jz .identifier
+
+        ; neither means its not operator
+        jmp .epilogue
+
+        .symbol:
+            ; check for + - * /
+            ; function - fetches the value of a token, and stores it in token_value (ascii)
+            ; rcx = start pointer of token
+            ; edx = length of token
+            ; r8 = pointer to filepath
+            ; returns error code if failed (wip, add better error handling here)
+            mov r8, rcx
+            mov rcx, [rdx + Token.pointer]
+            mov edx, 1
+            call ReadTokenValue
+
+            cmp rax, 0
+            jnz .epilogue
+
+            mov rcx, byte [token_value]
+            mov 
+        
+        .identifier:
+            ; check for DIV MOD EXP
+        
+        .symbol_lookup:
+
+
+        .epilogue:
+            add rsp, 40
+            ret
