@@ -45,6 +45,8 @@ section .data
     NODE_CALL equ 0x0A
 
 section .bss
+    bytesRead resd 1
+    file_handle resq 1
     token_value resb 4096
     token_pointer resq 1
 
@@ -125,29 +127,37 @@ section .text
     
     ; function - fetches the value of a token, and stores it in token_value (ascii)
     ; rcx = start pointer of token
-    ; rdx = length of token
+    ; edx = length of token
     ; r8 = pointer to filepath
-    ; returns error code if failed (wip)
+    ; returns error code if failed (wip, add better error handling here)
     ReadTokenValue:
         push rbx ; start pointer
-        push rbp ; length
+        push ebp ; length
         push rsi ; filepath
         mov rbx, rcx
-        mov rbp, rdx
+        mov ebp, edx
         mov rsi, r8
-        add rsp, 32
+        add rsp, 48
 
         mov rcx, rsi
+        lea rdx, [file_handle]
         call OpenFile
 
         cmp rax, -2
         jmp .epilogue
 
-
+        mov rcx, [file_handle]
+        lea rdx, [token_value]
+        mov r8d, ebp
+        lea r9, [bytesRead]
+        mov qword [rsp + 32], 0
         call ReadFile
 
+        lea rcx, [file_handle]
+        call CloseFile
+
         .epilogue:
-            sub rsp, 32
+            sub rsp, 48
             pop rsi
             pop rbp
             pop rbx
