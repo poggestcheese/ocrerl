@@ -26,6 +26,7 @@ ocrerl.exe my-file.erl
 ## Features
 - Lexer - Converts any file input into tokens, which are shown and outputted to console (for the sake of this being an MVP). Any invalid symbols are ignored by the lexer.
 - Parser - Parses the generated tokens and forms an AST from them, using mutual recursion.
+- Some basic error handling - some syntax errors can be detected and outputted to console, for example unexpected tokens or unclosed strings.
 
 ## Shortcomings
 - The program cannot execute anything! So far it only converts code into tokens and generates an AST from them, which you can see outputted to the console. **This is what I have been creating for this week on Terra, I have created an output function for the AST for both debugging purposes and to make this an MVP.**
@@ -35,4 +36,4 @@ ocrerl.exe my-file.erl
 
 If you want to see what the syntax for ERL is like, check out this guide from OCR themselves: https://www.ocr.org.uk/Images/260952-pseudocode-guide.pdf
 
-**Advice for Terra Reviewer: Run short-sample.erl from the release to test that it works. If you want, you can create any code that is a simple mathematical expression e.g. 2 * 5 and it should also work fine. Variables also work, even though I haven't added assignments yet.**
+**Advice for Terra Reviewer: Run short-sample.erl from the release to test that it works. If you want, you can create any code that is a simple mathematical expression e.g. 2 * 5 and it should also work fine. Variables/functions also work to be parsed, even though I haven't added assignments yet. For example, you can put print(1+1) and that should work too.**

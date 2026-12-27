@@ -51,6 +51,8 @@ section .data
     ; add line tracker in lexer later maybe
     unclosed_string db "SyntaxError: Unclosed string at line [tbc]", 13, 10, 0
     lexer_error db "ERLError: Fatal lexer error"
+    unclosed_bracket db "SyntaxError: Unclosed bracket at line [tbc]", 13, 10, 0
+    unexpected_token db "SyntaxError: Unexpected token [tbc] at line [tbc]", 13, 10, 0
     maxTokens equ 4096
 
 section .bss
@@ -79,6 +81,7 @@ section .text
     global ast_data
     global ast_nextFree
     global ast_data_nextFree
+
     main:
         sub rsp, 40
 
@@ -97,12 +100,17 @@ section .text
         call TokeniseSourceCode
         ; check for any errors
         mov rcx, rax
-        call CheckTokenisationErrors
+        call CheckErrors
 
         lea rcx, [filepath]
         lea rdx, [tokens]
         lea r8, [tokens_nextFree]
         call ParseTokens
+    
+        mov rcx, rax
+        call CheckErrors
+
+        Breakpoint:
 
         call PrintTokenBuffer
 
@@ -581,9 +589,9 @@ section .text
             add rbx, Token_size
             jmp .loop
     
-    ; procedure - checks if there were any errors during tokenisation, print them and exit, otherwise continue
+    ; procedure - checks if there were any errors, print them and exit, otherwise continue
     ; rcx = error code
-    CheckTokenisationErrors:
+    CheckErrors:
         sub rsp, 40
         cmp rcx, -1
         jz .a
@@ -595,6 +603,10 @@ section .text
         jz .d
         cmp rcx, -101
         jz .e
+        cmp rcx, -14
+        jz .f
+        cmp rcx, -13
+        jz .g
 
         jmp .end
 
@@ -616,6 +628,14 @@ section .text
         
         .e:
             lea rcx, [lexer_error]
+            jmp .print
+        
+        .f:
+            lea rcx, [unclosed_bracket]
+            jmp .print
+        
+        .g:
+            lea rcx, [unexpected_token]
             jmp .print
         
         .print:
