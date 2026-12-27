@@ -75,6 +75,10 @@ section .text
     global tokens
     global tokens_nextFree
     global ClearBuffer
+    global ast
+    global ast_data
+    global ast_nextFree
+    global ast_data_nextFree
     main:
         sub rsp, 40
 

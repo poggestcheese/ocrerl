@@ -7,6 +7,7 @@ extern ReadFile
 extern SetFilePointerEx
 extern OpenFile
 extern ClearBuffer
+extern CloseFile
 
 ; future: include support for if, else if not just functions and maths
 ; future: in each parse function, if calling each other check if errored is selected (set to 1)
@@ -266,8 +267,8 @@ section .text
             cmp rax, rdx
             jz .end
 
-            mov r9, [rcx + rax]
-            mov byte [r8 + rax], r9
+            mov r9b, byte [rcx + rax]
+            mov byte [r8 + rax], r9b
 
             inc rax
             jmp .loop
@@ -742,16 +743,15 @@ section .text
     CheckOperator:
         sub rsp, 40
 
-        lea rdx, [tokens]
         add rdx, [token_pointer] ; pointer to current token
-        mov r9, dword [rdx + Token.type] ; token type
+        mov r9d, dword [rdx + Token.type] ; token type
 
         ; check if its a symbol
         mov rax, 0
-        cmp r9, TOKEN_SYMBOL
+        cmp r9d, TOKEN_SYMBOL
         jz .symbol
 
-        cmp r9, TOKEN_IDENTIFIER
+        cmp r9d, TOKEN_IDENTIFIER
         jz .identifier
 
         ; neither means its not operator
@@ -784,7 +784,7 @@ section .text
             lea rax, [.symbol_lookup]
             add rcx, rax
 
-            mov rax, byte [rcx] ; node value
+            movzx rcx, byte [rcx] ; node value
             jmp .epilogue
         
         .identifier:
@@ -802,11 +802,11 @@ section .text
             cmp rax, 0
             jnz .epilogue
 
-            mov rcx, byte [token_value]
+            mov cl, byte [token_value]
             shl rcx, 8
-            add rcx, byte [token_value + 1]
+            add cl, byte [token_value + 1]
             shl rcx, 8
-            add rcx, byte [token_value + 2]
+            add cl, byte [token_value + 2]
 
             ; essentially concatenated the three ascii numbers
             mov rax, NODE_DIV
