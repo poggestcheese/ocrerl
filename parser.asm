@@ -364,7 +364,76 @@ section .text
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
         ; calls parsemaths if the token is (
-        ; check if the identifier is mod div or exp, as this is 
+        push rbx ; filepath pointer
+        push rbp ; tokens buffer pointer
+        push rdi ; tokens_nextfree pointer
+        push rsi ; token type 0x00 0x01
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rdi, r8
+        sub rsp, 40
+
+        ; check the token type
+        mov rcx, [token_pointer]
+        add rcx, rbp
+        mov rsi, [rcx + Token.type] ; token type 0x00 0x01
+
+        lea rdx, [.additional_checks_lookup]
+        add rdx, rsi
+        mov rax, 0
+        jmp [rdx]
+
+        .proceed:
+            lea rdx, [.node_type_lookup]
+            add rdx, rsi
+            mov rax, [rdx] ; node type
+            jmp .add_to_ast
+
+        .function:
+            mov rcx, [token_pointer]
+            mov rdx, rbx
+            mov r8, rbp
+            mov r9, rdi
+            call PeekToken
+
+            cmp rax, -1
+            jz .proceed
+
+            cmp rax, 0
+            jnz .epilogue
+
+            ; check token_value for bracket
+            cmp byte [token_value], 40
+            jz create_call_node
+            jmp .proceed
+        
+        .checkForBracket:
+            ; bleh
+
+        .additional_checks_lookup:
+            db .epilogue, .function, .proceed, .proceed, .proceed, .epilogue, .checkForBracket, .epilogue, .epilogue
+
+        .node_type_lookup:
+            db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO, 0, 0, 0, 0
+        
+        .add_to_ast:
+            mov rcx, rax
+            mov rdx, 0
+            mov r8, 0
+            call AddNode
+            jmp .epilogue
+        
+        .create_call_node:
+            ; bleh
+            call ParseFunction
+
+        .epilogue:
+            add rsp, 40
+            pop rsi
+            pop rdi
+            pop rbp
+            pop rbx
+            ret
     
     ; function - checks if the current token is an operator
     ; rcx = filepath poiner
