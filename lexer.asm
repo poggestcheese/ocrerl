@@ -70,6 +70,7 @@ section .text
         ; store previous character ascii in [rsp + 32]
         sub rsp, 56
 
+        lea rdx, [file_handle]
         call OpenFile
         cmp rax, -1
         jz .unclosableUnidentifiableError
@@ -85,6 +86,9 @@ section .text
 
         .processChunk:
             inc r13
+
+            lea rcx, [file_handle]
+            lea rdx, [file_buffer]
             call ReadChunk
             cmp rax, 0
             jz .closableUnidentifiableError
@@ -283,6 +287,7 @@ section .text
             cmp rax, -1
             jz .closableIdentifiableError
 
+            lea rcx, [file_handle]
             call CloseFile
 
             jmp .epilogue
@@ -310,6 +315,7 @@ section .text
             call IdentifyError
             mov rbx, rax
 
+            lea rcx, [file_handle]
             call CloseFile
             mov rax, rbx
 
@@ -317,6 +323,8 @@ section .text
 
         .closableIdentifiableError:
             mov rbx, rax
+
+            lea rcx, [file_handle]
             call CloseFile
             mov rax, rbx
             jmp .epilogue
@@ -354,9 +362,12 @@ section .text
 
     ; function - opens a file and saves the file handle to memory
     ; rcx = pointer to file path
+    ; rdx = pointer to where handle will be written to
     ; returns -1 if the operation fails (add this later)
     OpenFile:
-        sub rsp, 56
+        push rbx
+        mov rbx, rdx
+        sub rsp, 64
 
         mov edx, GENERIC_READ
         mov r8d, FILE_SHARE_READ
@@ -367,19 +378,21 @@ section .text
         call CreateFileA
         cmp rax, -1
         jz .epilogue
-        mov qword [file_handle], rax
+        mov qword [rbx], rax
 
         .epilogue:
-            add rsp, 56
+            add rsp, 64
+            pop rbx
             ret
     
     ; function - reads a chunk of the file
+    ; rcx = pointer to file handle
+    ; rdx = pointer to file buffer
     ; returns 0 if the operation fails, fills file_buffer with bytes, sets bytesRead to the number of bytes read
     ReadChunk:
         sub rsp, 40
 
-        mov rcx, [file_handle]
-        lea rdx, [file_buffer]
+        mov rcx, [rcx]
         mov r8d, bytesToRead
         lea r9, bytesRead
         mov qword [rsp + 32], 0
@@ -389,10 +402,11 @@ section .text
         ret
 
     ; procedure - closes file handle
+    ; rcx = pointer to file handle
     CloseFile:
         sub rsp, 40
 
-        mov rcx, [file_handle]
+        mov rcx, [rcx]
         call CloseHandle
 
         add rsp, 40

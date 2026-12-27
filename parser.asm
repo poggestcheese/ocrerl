@@ -45,7 +45,6 @@ section .data
     NODE_CALL equ 0x0A
 
 section .bss
-    file_handle resq 1
     token_value resb 4096
     token_pointer resq 1
 
@@ -128,24 +127,31 @@ section .text
     ; rcx = start pointer of token
     ; rdx = length of token
     ; r8 = pointer to filepath
-    ; returns error code if failed
+    ; returns error code if failed (wip)
     ReadTokenValue:
-        push rbx
-        push rbp
-        push rsi
+        push rbx ; start pointer
+        push rbp ; length
+        push rsi ; filepath
         mov rbx, rcx
         mov rbp, rdx
         mov rsi, r8
         add rsp, 32
 
+        mov rcx, rsi
         call OpenFile
+
+        cmp rax, -2
+        jmp .epilogue
+
+
         call ReadFile
 
-        sub rsp, 32
-        pop rsi
-        pop rbp
-        pop rbx
-        ret
+        .epilogue:
+            sub rsp, 32
+            pop rsi
+            pop rbp
+            pop rbx
+            ret
 
     ; procedure - adds a node to the ast buffer
     ; rcx = node type
