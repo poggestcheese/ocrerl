@@ -401,7 +401,26 @@ section .text
             jnz .epilogue
 
             mov rcx, byte [token_value]
-            shl rcx, 4
+            shl rcx, 2
+            add rcx, byte [token_value + 1]
+            shl rcx, 2
+            add rcx, byte [token_value + 2]
+
+            ; essentially concatenated the three ascii numbers
+            mov rax, NODE_DIV
+            cmp rcx, 687386
+            jz .epilogue
+
+            mov rax, NODE_MOD
+            cmp rcx, 777968
+            jz .epilogue
+
+            mov rax, NODE_EXP
+            cmp rcx, 698880
+            jz .epilogue
+
+            mov rax, 0
+            jmp .epilogue
         
         .symbol_lookup:
             db NODE_MUL, NODE_ADD, 0, NODE_SUB, 0, NODE_DIV
