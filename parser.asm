@@ -404,11 +404,25 @@ section .text
 
             ; check token_value for bracket
             cmp byte [token_value], 40
-            jz create_call_node
+            jz .create_call_node
             jmp .proceed
         
         .checkForBracket:
-            ; bleh
+            ; so token type is symbol
+            mov rcx, [token_pointer]
+            add rcx, rbp ; pointer to token
+
+            mov rcx, [rcx + Token.pointer]
+            mov edx, 1
+            mov r8, rbx
+            call ReadTokenValue
+
+            cmp rax, 0
+            jnz .epilogue
+
+            cmp byte [token_value], 40
+            jz .process_maths
+            jmp .proceed
 
         .additional_checks_lookup:
             db .epilogue, .function, .proceed, .proceed, .proceed, .epilogue, .checkForBracket, .epilogue, .epilogue
@@ -424,8 +438,32 @@ section .text
             jmp .epilogue
         
         .create_call_node:
-            ; bleh
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rdi
             call ParseFunction
+            jmp .epilogue
+        
+        .process_maths:
+            mov rcx, qword [token_pointer]
+            add rcx, Token_size
+            mov qword [token_pointer], rcx
+
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rdi
+            call ParseMaths
+            ; token pointer must be pointing at a number or ident or sm
+
+            cmp rax, 0
+            jz .epilogue
+
+            ; move past closing bracket to avoid unexpectyed token error
+            mov rcx, qword [token_pointer]
+            add rcx, Token_size
+            mov qword [token_pointer], rcx
+
+            jmp .epilogue
 
         .epilogue:
             add rsp, 40
