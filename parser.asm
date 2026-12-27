@@ -51,6 +51,7 @@ section .data
 
 section .bss
     file_handle resq 1
+    ascii_value resb 16
     token_value resb 4096
     token_value_nextFree resq 1
     token_pointer resq 1
@@ -500,7 +501,7 @@ section .text
         
         .save_int:
             ; convert from ascii to actual thing
-            lea rcx, [ascii_value]
+            lea rcx, [token_value]
             call ConvertASCIIToInteger
             jmp .restore
         
@@ -686,6 +687,27 @@ section .text
             ret
     
     ; function - converts ascii buffer (base 10) into a single integer
-    ; rcx = pointer to ascii buffer
+    ; rcx = pointer to ascii buffer - must be null terminated
     ; returns the integer in eax
     ConvertASCIIToInteger:
+        mov r8, 0 ; nth digit
+        mov rax, 0 ; value so far
+
+        .loop:
+            movzx rdx, byte [rcx + r8]
+            cmp rdx, 0
+            jz .end
+
+            ; convert ascii to digit
+            sub rdx, 48
+            ; multiply rax by 10 then add to it (left to right)
+            mov r9, rdx
+            mov r10, 10
+            mul r10
+            add rax, r9
+
+            inc r8
+            jmp .loop
+        
+        .end:
+            ret
