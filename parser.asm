@@ -60,6 +60,7 @@ section .bss
 
 section .text
     global ParseTokens
+    global ParseSingle.Breakpoint
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -93,6 +94,8 @@ section .text
         lea rdx, [ast_nextFree]
         mov r8b, 1
         call ClearBuffer
+
+        mov qword [ast_nextFree], Node_size
 
         ; initialise the memory variables here
         mov qword [token_pointer], 0
@@ -300,8 +303,9 @@ section .text
         call ParseSingle
 
         mov byte [errored], 1
-        cmp rax, 0
+        cmp rax, 0 ; why is rax 0?
         jle .epilogue
+        mov byte [errored], 0
         mov rsi, rax
 
         ; now on the maths operator..
@@ -321,7 +325,7 @@ section .text
         ; return just rsi if its just 1 number
         mov byte [errored], 0
         mov rax, rsi
-        cmp r13, 0
+        cmp r13, 0 ; checking if its NOT an operator
         jz .epilogue
         mov byte [errored], 1
 
@@ -536,7 +540,7 @@ section .text
             add rcx, Token_size
             mov ecx, dword [rcx + Token.type]
             cmp ecx, TOKEN_SYMBOL
-            jnz .epilogue
+            jnz .proceed
 
             ; check ascii is a bracket
             mov rcx, [token_pointer]

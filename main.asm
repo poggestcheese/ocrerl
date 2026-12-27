@@ -610,7 +610,7 @@ section .text
     PrintAST:
         push rbx
         sub rsp, 32
-        mov rbx, 0
+        mov rbx, Node_size
         
         .loop:
             mov rcx, [ast_nextFree]

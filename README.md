@@ -21,7 +21,7 @@ In PowerShell, run the following command to run any file containing ERL code. Re
 ocrerl.exe my-file.erl
 ```
 
-![An image of what it looks like to run the program with `short-sample.erl`.](./gameplay.png)
+![An image of what it looks like to run the program with `short-sample.erl`.](./usage.png)
 
 ## Features
 - Lexer - Converts any file input into tokens, which are shown and outputted to console (for the sake of this being an MVP). Any invalid symbols are ignored by the lexer.
@@ -35,12 +35,13 @@ ocrerl.exe my-file.erl
 - Special identifiers such as `if` and `for` are currently read as normal variables by the parser.
 - A maximum number of 8 arguments are allowed per function
 - A function call with no arguments doesn't work
+- Line numbers etc inside error messages are marked with [tbc] for now
 
 If you want to see what the syntax for ERL is like, check out this guide from OCR themselves: https://www.ocr.org.uk/Images/260952-pseudocode-guide.pdf
 
 **Advice for Terra Reviewer: Run short-sample.erl from the release to test that it works. If you want, you can create any code that is a simple mathematical expression e.g. 2 * 5 and it should also work fine. Variables/functions also work to be parsed, even though I haven't added assignments yet. For example, you can put print(1+1) and that should work too.**
 
-**If you feel my MVP is not extensive enough, it would be kind of you to return my ship for changes and I can implement more evidence of my work.**
+**If you feel my MVP is not extensive enough, it would be kind of you to return my ship for changes and I can implement more evidence of my work. Same goes for if you find some edge cases where my compiler doesn't work.**
 
 ## Examples
 Given the following source file:
@@ -71,5 +72,5 @@ ocrerl.exe bar.erl
 Expected output:
 ```
 [TOKEN_COMMENT] [TOKEN_NEWLINE] [TOKEN_IDENTIFIER] [TOKEN_SYMBOL] [TOKEN_STRING] [TOKEN_SYMBOL] [TOKEN_ENDOFFILE]
-[NODE_VAR] [NODE_STRING] [NODE_CALL]
+[NODE_VAR] [NODE_STR] [NODE_CALL]
 ```
