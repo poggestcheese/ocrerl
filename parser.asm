@@ -453,8 +453,17 @@ section .text
             mov qword [rsp + 32], rax ; pointer to the node (relative)
 
             ; first get the data into memory
+            mov rax, [token_pointer]
+            add rax, rbp
+            mov rcx, qword [rax + Token.pointer]
+            mov edx, qword [rax + Token.length]
+            mov r8, rbx
             call ReadTokenValue
-            
+
+            cmp rax, 0
+            jnz .epilogue
+
+            ; token contents is now in [token_value]
             ; check the token type again, branch to different ast data handlers
             lea rax, [.astdata_lookup]
             jmp [rax + rsi * 8]
@@ -471,7 +480,8 @@ section .text
             jmp .restore
         
         .save_str:
-            ; make sure to remove speech marks i.e. read 2 less than the length, and increase read pointer by 1
+            ; make sure to remove speech marks
+            ; no need to check first and last char are speech mark as lexer wouldve done it already
             jmp .restore
         
         .save_int:
