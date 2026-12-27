@@ -208,13 +208,36 @@ section .text
     ; function - adds something to ast data
     ; rcx = pointer to the thing
     ; rdx = size of item in bytes
-    ; returns the pointer of it in ast
+    ; returns the pointer of it in ast data
     AddToASTData:
         ; add it byte by byte, incrementing the location starting with nextfree
         ; update nextfree accorindgly
         mov rax, [ast_data_nextFree]
         lea r8, [ast_data]
-        ret
+        add r8, rax
+
+        ; add a marker at the start of the data that says how big it is
+        mov qword [r8], rdx
+        add r8, 8
+
+        mov r9, rax
+        add r9, 8 ; position where we can start writing data
+
+        add rax, rdx
+        add rax, 8
+        mov qword [ast_data_nextFree], rax
+
+        mov rax, 0 ; number of bytes written so far
+
+        .loop:
+            cmp rax, rdx
+            jz .end
+
+            mov byte [r9 + rax], [rcx + rax]
+            jmp .loop
+
+        .end:
+            ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
     ; rcx = filepath pointer
