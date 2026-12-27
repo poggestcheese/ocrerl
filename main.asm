@@ -30,9 +30,10 @@ struc Token
 endstruc
 
 struc Node
-    .opcode: resq 1
-    .left: resq 1
-    .right: resq 1
+    .opcode: resq 1 ; type of node e.g. a number, plus, minus, print
+    .value: resq 1 ; pointer to value of node
+    .left: resq 1 ; pointer to left child node
+    .right: resq 1 ; pointer to right child node
 endstruc
 
 section .data
@@ -54,6 +55,19 @@ section .data
     unclosed_bracket db "SyntaxError: Unclosed bracket at line [tbc]", 13, 10, 0
     unexpected_token db "SyntaxError: Unexpected token [tbc] at line [tbc]", 13, 10, 0
     maxTokens equ 4096
+    NODE_STR db "[NODE_STR]", 32, 0
+    NODE_INT db "[NODE_INT]", 32, 0
+    NODE_FLO db "[NODE_FLO]", 32, 0
+    NODE_VAR db "[NODE_VAR]", 32, 0
+    NODE_ADD db "[NODE_ADD]", 32, 0
+    NODE_SUB db "[NODE_SUB]", 32, 0
+    NODE_MUL db "[NODE_MUL]", 32, 0
+    NODE_DIV db "[NODE_DIV]", 32, 0
+    NODE_QUO db "[NODE_QUO]", 32, 0
+    NODE_MOD db "[NODE_MOD]", 32, 0
+    NODE_EXP db "[NODE_EXP]", 32, 0
+    NODE_CALL db "[NODE_CALL]", 32, 0
+    newline db 13, 10, 0
 
 section .bss
     filepath resb 260
@@ -72,6 +86,7 @@ section .bss
 
 section .text
     global main
+    global Breakpoint
     global AppendToBuffer
     global tokens
     global tokens_nextFree
@@ -109,7 +124,14 @@ section .text
         mov rcx, rax
         call CheckErrors
 
+        Breakpoint:
+
         call PrintTokenBuffer
+
+        lea rcx, [newline]
+        call Print
+
+        call PrintAST
 
         call ExitProcess
         add rsp, 40
@@ -588,7 +610,103 @@ section .text
     
     ; procedure - for debugging purposes
     PrintAST:
+        push rbx
+        sub rsp, 32
+        mov rbx, 0
         
+        .loop:
+            mov rcx, [ast_nextFree]
+
+            cmp rbx, rcx
+            jae .end
+
+            lea rcx, [ast]
+            add rcx, rbx
+            add rcx, Node.opcode
+            mov eax, dword [rcx] ; should contain a number between 0x01 and 0x0C
+
+            cmp rax, 0x01
+            jz .string
+            cmp rax, 0x02
+            jz .integer
+            cmp rax, 0x03
+            jz .float
+            cmp rax, 0x04
+            jz .variable
+            cmp rax, 0x05
+            jz .add
+            cmp rax, 0x06
+            jz .sub
+            cmp rax, 0x07
+            jz .mul
+            cmp rax, 0x08
+            jz .div
+            cmp rax, 0x09
+            jz .quo
+            cmp rax, 0x0A
+            jz .mod
+            cmp rax, 0x0B
+            jz .exp
+            cmp rax, 0x0C
+            jz .call
+
+        .end:
+            add rsp, 32
+            pop rbx
+            ret
+
+        .variable:
+            lea rcx, [NODE_VAR]
+            jmp .print
+        
+        .call:
+            lea rcx, [NODE_CALL]
+            jmp .print
+        
+        .string:
+            lea rcx, [NODE_STR]
+            jmp .print
+        
+        .integer:
+            lea rcx, [NODE_INT]
+            jmp .print
+        
+        .float:
+            lea rcx, [NODE_FLO]
+            jmp .print
+        
+        .add:
+            lea rcx, [NODE_ADD]
+            jmp .print
+        
+        .sub:
+            lea rcx, [NODE_SUB]
+            jmp .print
+
+        .mul:
+            lea rcx, [NODE_MUL]
+            jmp .print
+        
+        .div:
+            lea rcx, [NODE_DIV]
+            jmp .print
+        
+        .quo:
+            lea rcx, [NODE_QUO]
+            jmp .print
+        
+        .mod:
+            lea rcx, [NODE_MOD]
+            jmp .print
+        
+        .exp:
+            lea rcx, [NODE_EXP]
+            jmp .print
+        
+        .print:
+            call Print
+            add rbx, Token_size
+            jmp .loop
 
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
     ; rcx = error code

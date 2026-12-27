@@ -60,7 +60,6 @@ section .bss
 
 section .text
     global ParseTokens
-    global Breakpoint
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath

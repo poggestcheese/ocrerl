@@ -38,6 +38,8 @@ If you want to see what the syntax for ERL is like, check out this guide from OC
 
 **Advice for Terra Reviewer: Run short-sample.erl from the release to test that it works. If you want, you can create any code that is a simple mathematical expression e.g. 2 * 5 and it should also work fine. Variables/functions also work to be parsed, even though I haven't added assignments yet. For example, you can put print(1+1) and that should work too.**
 
+**If you feel my MVP is not extensive enough, it would be kind of you to return my ship for changes and I can implement more evidence of my work.**
+
 ## Examples
 Given the following source file:
 `foo.erl`
