@@ -301,7 +301,7 @@ section .text
 
         mov byte [errored], 1
         cmp rax, 0
-        jnz .epilogue
+        jle .epilogue
         mov rsi, rax
 
         ; now on the maths operator..
@@ -336,7 +336,7 @@ section .text
         call ParseSingle
 
         cmp rax, 0
-        jz .epilogue
+        jle .epilogue
         mov r12, rax
 
         ; add new node
@@ -370,11 +370,13 @@ section .text
         push rdi ; tokens_nextfree pointer
         push rsi ; node value
         push r12 ; current stack pointer
+        push r13 ; amount that the stack has been subtracted by
         mov rbx, rcx
         mov rbp, rdx
         mov rdi, r8
         mov r12, 32 ; current stack offset
-        sub rsp, 32
+        sub rsp, 100
+        mov r13, 100
 
         mov byte [errored], 1
 
@@ -410,21 +412,8 @@ section .text
         ; then get that pointer and put it in right pointer
         .loop:
             .checks:
-                ; a growing stack maybe
-                ; if r12 mod 16 is 0, sub rsp, 16
-
-                mov rax, r12
-                mov rcx, 16
-                div rcx
-                cmp rdx, 0
-                jnz .continue_checks
-
-                .adjust_stack:
-                    sub rsp, 16
-                
-                .continue_checks:
-                    mov rax, [token_pointer]
-                    add rax, rbp
+                mov rax, [token_pointer]
+                add rax, rbp
 
                 ; check if its a symbol, and check for unexpected tokens or tokens to skip
                 mov ecx, dword [rax + Token.type]
@@ -478,6 +467,8 @@ section .text
             ; all the pointers to the args' nodes are from 32 to r12 - 8 e.g. two args are on rsp + 32, rsp + 40
             ; add them all to ast_data, using rsp + 32 as the start of a buffer
 
+            add qword [token_pointer], Token_size
+
             mov rcx, rsp
             add rcx, 32
             mov rdx, r12
@@ -494,7 +485,7 @@ section .text
             jmp .epilogue
 
         .epilogue:
-            add rsp, r12
+            add rsp, r13
             pop r12
             pop rsi
             pop rdi
