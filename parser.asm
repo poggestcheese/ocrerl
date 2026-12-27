@@ -144,7 +144,7 @@ section .text
     ; rdx = filepath
     ; r8 = pointer to tokens
     ; r9 = pointer to tokens_nextFree
-    ; returns error code if failed (-1 = no next token)
+    ; returns error code if failed (-1 = no next token), 0 on success
     PeekToken:
         sub rsp, 40
 
@@ -360,7 +360,7 @@ section .text
     ; rcx = filepath pointer
     ; rdx = tokens pointer
     ; r8 = tokens_nextfree pointer
-    ; returns a pointer to the node in ast in rax, or 0 if unexpected token
+    ; returns a pointer to the node in ast in rax, or 0 if unexpected token, or a negative error code
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
         ; calls parsemaths if the token is (
@@ -376,20 +376,28 @@ section .text
         ; check the token type
         mov rcx, [token_pointer]
         add rcx, rbp
-        mov rsi, [rcx + Token.type] ; token type 0x00 0x01
+        mov rsi, byte [rcx + Token.type] ; token type 0x00 0x01
 
         lea rdx, [.additional_checks_lookup]
-        add rdx, rsi
         mov rax, 0
-        jmp [rdx]
+        jmp [rdx + rsi * 8]
 
         .proceed:
             lea rdx, [.node_type_lookup]
             add rdx, rsi
-            mov rax, [rdx] ; node type
+            movzx eax, byte [rdx] ; node type
             jmp .add_to_ast
 
         .function:
+            ; check the next token is a symbol
+            mov rcx, qword [token_pointer]
+            add rcx, rbp
+            add rcx, Token_size
+            mov ecx, dword [rcx + Token.type]
+            cmp ecx, TOKEN_SYMBOL
+            jnz .epilogue
+
+            ; check ascii is a bracket
             mov rcx, [token_pointer]
             mov rdx, rbx
             mov r8, rbp
@@ -402,7 +410,6 @@ section .text
             cmp rax, 0
             jnz .epilogue
 
-            ; check token_value for bracket
             cmp byte [token_value], 40
             jz .create_call_node
             jmp .proceed
@@ -422,10 +429,12 @@ section .text
 
             cmp byte [token_value], 40
             jz .process_maths
-            jmp .proceed
+
+            mov rax, 0
+            jmp .epilogue
 
         .additional_checks_lookup:
-            db .epilogue, .function, .proceed, .proceed, .proceed, .epilogue, .checkForBracket, .epilogue, .epilogue
+            dq .epilogue, .function, .proceed, .proceed, .proceed, .epilogue, .checkForBracket, .epilogue, .epilogue
 
         .node_type_lookup:
             db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO, 0, 0, 0, 0
@@ -458,7 +467,40 @@ section .text
             cmp rax, 0
             jz .epilogue
 
+            mov qword [rsp + 32], rax
+
             ; move past closing bracket to avoid unexpectyed token error
+            ; first check the token next is )
+            mov rcx, qword [token_pointer]
+            mov rdx, rbx
+            mov r8, rbp
+            mov r9, rdi
+            call PeekToken
+
+            mov rcx, rax
+            mov rax, -14
+            cmp rcx, -1
+            jz .epilogue
+
+            mov rax, rcx
+            cmp rax, 0
+            jnz .epilogue
+
+            ; look at token_value
+            movzx ecx, byte [token_value]
+            mov rax, -14
+            cmp ecx, 41
+            jnz .epilogue
+
+            ; check the token is a symbol
+            mov rcx, qword [token_pointer]
+            add rcx, rbp
+            mov ecx, dword [rcx + Token.type]
+            cmp ecx, TOKEN_SYMBOL
+            jnz .epilogue
+
+            mov rax, qword [rsp + 32]
+
             mov rcx, qword [token_pointer]
             add rcx, Token_size
             mov qword [token_pointer], rcx

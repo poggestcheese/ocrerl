@@ -10,6 +10,7 @@
 ; -11 = doubledot syntax error
 ; -12 = unclosed string syntax error
 ; -13 = unexpected token
+; -14 = unclosed bracket
 ; -100 = lexer error
 
 default rel
