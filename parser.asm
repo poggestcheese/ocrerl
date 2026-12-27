@@ -51,7 +51,6 @@ section .data
 
 section .bss
     file_handle resq 1
-    ascii_value resb 16
     token_value resb 4096
     token_value_nextFree resq 1
     token_pointer resq 1
@@ -382,7 +381,6 @@ section .text
         mov r8, rbx
         call ReadTokenValue
 
-        mov 
         cmp rax, 0
         jnz .epilogue
 
@@ -401,18 +399,61 @@ section .text
         ; keep processing each argument with parsemaths, move forward, if its a comma move forward again, if its a ) end loop
         ; after loop consume another token ready for next function
         ; with each process continue appending to the stack
-        ; then add the pointers collected by arg_pool into ast_data
+        ; then add the pointers collected by the stack into ast_data
         ; then get that pointer and put it in right pointer
+        mov r12, 32 ; current stack offset
         .loop:
+            .checks:
+                mov rax, [token_pointer]
+                add rax, rbp
 
+                ; check if its a symbol, and check for unexpected tokens or tokens to skip
+                mov ecx, dword [rax + Token.type]
+                cmp ecx, TOKEN_NONE
+                jz .epilogue
+                cmp ecx, TOKEN_NEWLINE
+                jz .consumeToken
+                cmp ecx, TOKEN_COMMENT
+                jz .consumeToken
+                cmp ecx, TOKEN_ENDOFFILE
+                jz .epilogue
+                cmp ecx, TOKEN_SYMBOL
+                jnz .processArg
+                
+                ; check if its a bracket or comma
+                mov rcx, qword [rax + Token.pointer]
+                mov edx, 1
+                mov r8, rbx
+                call ReadTokenValue
 
-        mov rcx, NODE_CALL
-        mov rdx, 0
-        mov r8 ; tbc
-        mov r9, rsi
-        call AddNode
-        mov byte [errored], 0
-        jmp .epilogue
+                cmp rax, 0
+                jnz .epilogue
+
+                cmp byte [token_value], 41
+                jz .finishArgParsing
+
+                add qword [token_pointer], Token_size
+                cmp byte [token_value], 44
+                jz .loop
+                
+                ; other symbol - unexpected token error
+                jmp .epilogue
+            
+            .consumeToken:
+                add qword [token_pointer], Token_size
+                jmp .loop
+
+            .processArg:
+                
+
+        .finishArgParsing:
+            mov rcx, NODE_CALL
+            mov rdx, 0
+            mov r8 ; tbc
+            mov r9, rsi
+            call AddNode
+            mov byte [errored], 0
+            jmp .epilogue
 
         .epilogue:
             add rsp, 32
