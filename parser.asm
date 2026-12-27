@@ -348,7 +348,7 @@ section .text
 
         lea rdx, [tokens]
         add rdx, [token_pointer] ; pointer to current token
-        mov r9, [rdx + Token.type] ; token type
+        mov r9, dword [rdx + Token.type] ; token type
 
         ; check if its a symbol
         mov rax, 0
@@ -376,10 +376,8 @@ section .text
             cmp rax, 0
             jnz .epilogue
 
-            mov rcx, byte [token_value]
+            movzx ecx, byte [token_value]
             sub rcx, 42
-            lea rax, [.identifier]
-            add rcx, rax
 
             mov rax, 0
             cmp rcx, 6
@@ -387,11 +385,19 @@ section .text
             cmp rcx, 0
             jb .epilogue
 
-            mov rax, [rcx] ; node value
+            lea rax, [.symbol_lookup]
+            add rcx, rax
+
+            mov rax, byte [rcx] ; node value
             jmp .epilogue
         
         .identifier:
             ; check for DIV MOD EXP
+            mov rax, 0
+            mov r9, [rdx + Token.length]
+            cmp r9, 3
+            jnz .epilogue
+
             mov r8, rcx
             mov rcx, [rdx + Token.pointer]
             mov edx, 3
