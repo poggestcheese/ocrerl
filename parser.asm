@@ -195,6 +195,14 @@ section .text
     ; r8 = right pointer
     AddNode:
         ; remmeber to deal with nextfree
+        mov rax, [ast_nextFree]
+        lea r9, [ast]
+        add r9, rax
+        mov qword [r9 + Node.type], rcx
+        mov qword [r9 + Node.left], rdx
+        mov qword [r9 + Node.right], r8
+        add rax, Node_size
+        mov qword [ast_nextFree], rax
         ret
     
     ; function - adds something to ast data
@@ -204,6 +212,8 @@ section .text
     AddToASTData:
         ; add it byte by byte, incrementing the location starting with nextfree
         ; update nextfree accorindgly
+        mov rax, [ast_data_nextFree]
+        lea r8, [ast_data]
         ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
