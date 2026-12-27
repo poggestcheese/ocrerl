@@ -156,14 +156,14 @@ section .text
         mov rbx, rcx
         mov ebp, edx
         mov rsi, r8
-        add rsp, 48
+        sub rsp, 48
 
         mov rcx, rsi
         lea rdx, [file_handle]
         call OpenFile
 
         cmp rax, -2
-        jmp .epilogue
+        jz .epilogue
 
         ; move the pointer to start pointer
         mov rcx, [file_handle]
@@ -183,26 +183,29 @@ section .text
         call CloseFile
 
         .epilogue:
-            sub rsp, 48
+            add rsp, 48
             pop rsi
             pop rbp
             pop rbx
             ret
 
-    ; procedure - adds a node to the ast buffer
+    ; function - adds a node to the ast buffer, returns pointer to where it is
     ; rcx = node type
     ; rdx = left pointer
     ; r8 = right pointer
+    ; rax = pointer to the location of new node
     AddNode:
         ; remmeber to deal with nextfree
         mov rax, [ast_nextFree]
         lea r9, [ast]
         add r9, rax
-        mov qword [r9 + Node.type], rcx
+        mov qword [r9 + Node.opcode], rcx
         mov qword [r9 + Node.left], rdx
         mov qword [r9 + Node.right], r8
         add rax, Node_size
         mov qword [ast_nextFree], rax
+
+        sub rax, Node_size
         ret
     
     ; function - adds something to ast data
@@ -218,10 +221,7 @@ section .text
 
         ; add a marker at the start of the data that says how big it is
         mov qword [r8], rdx
-        add r8, 8
-
-        mov r9, rax
-        add r9, 8 ; position where we can start writing data
+        add r8, 8 ; position where we can start writing data
 
         add rax, rdx
         add rax, 8
@@ -233,10 +233,15 @@ section .text
             cmp rax, rdx
             jz .end
 
-            mov byte [r9 + rax], [rcx + rax]
+            mov r9, [rcx + rax]
+            mov byte [r8 + rax], r9
+
+            inc rax
             jmp .loop
 
         .end:
+            mov rax, r8
+            sub rax, 8
             ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
