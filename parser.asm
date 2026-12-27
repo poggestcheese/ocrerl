@@ -407,22 +407,22 @@ section .text
             jnz .epilogue
 
             mov rcx, byte [token_value]
-            shl rcx, 2
+            shl rcx, 8
             add rcx, byte [token_value + 1]
-            shl rcx, 2
+            shl rcx, 8
             add rcx, byte [token_value + 2]
 
             ; essentially concatenated the three ascii numbers
             mov rax, NODE_DIV
-            cmp rcx, 687386
+            cmp rcx, 0b010001000100100101010110
             jz .epilogue
 
             mov rax, NODE_MOD
-            cmp rcx, 777968
+            cmp rcx, 0b010011010100111101000100
             jz .epilogue
 
             mov rax, NODE_EXP
-            cmp rcx, 698880
+            cmp rcx, 0b010001010101100001010000
             jz .epilogue
 
             mov rax, 0

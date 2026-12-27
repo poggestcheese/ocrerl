@@ -1,3 +1,3 @@
 a = input('Enter phrase: ')
-b = [str(ord(x)) for x in a]
+b = [f'{ord(x):08b}' for x in a]
 print(''.join(b))
