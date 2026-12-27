@@ -33,6 +33,8 @@ section .data
     TOKEN_COMMENT equ 0x07
     TOKEN_ENDOFFILE equ 0x08
 
+    FILE_BEGIN equ 0x00
+
     NODE_STR equ 0x01
     NODE_INT equ 0x02
     NODE_FLO equ 0x03
@@ -162,6 +164,13 @@ section .text
 
         cmp rax, -2
         jmp .epilogue
+
+        ; move the pointer to start pointer
+        mov rcx, [file_handle]
+        mov rdx, rbx
+        mov r8, 0
+        mov r9d, FILE_BEGIN
+        call SetFilePointerEx
 
         mov rcx, [file_handle]
         lea rdx, [token_value]
