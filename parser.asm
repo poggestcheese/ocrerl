@@ -9,6 +9,7 @@ extern OpenFile
 extern ClearBuffer
 
 ; future: include support for if, else if not just functions and maths
+; future: in each parse function, if calling each other check if errored is selected (set to 1)
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -277,6 +278,7 @@ section .text
             ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters
+    ; future: need to implement some sort of loop or recursion thing so it can do multi-op maths
     ; rcx = filepath pointer
     ; rdx = tokens pointer
     ; r8 = tokens_nextfree pointer
@@ -315,9 +317,16 @@ section .text
         call CheckOperator
 
         cmp rax, 0
-        jbe .epilogue
+        jl .epilogue
 
         mov r13, rax
+
+        ; return just rsi if its just 1 number
+        mov byte [errored], 0
+        mov rax, rsi
+        cmp r13, 0
+        jz .epilogue
+        mov byte [errored], 1
 
         ; next number
         mov rcx, [token_pointer]
@@ -444,7 +453,8 @@ section .text
                 jmp .loop
 
             .processArg:
-                
+                ; token_pointer is pointing to a string, identifier, int or float
+
 
         .finishArgParsing:
             mov rcx, NODE_CALL
