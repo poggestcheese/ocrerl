@@ -17,9 +17,10 @@ struc Token
 endstruc
 
 struc Node
-    .opcode: resq 1 ; type of node e.g. a number, plus, minus, print (can be either opcode or operand)
-    .left: resq 1 ; pointer to left child node, or a number/float
-    .right: resq 1 ; pointer to right child node, or a number/float
+    .opcode: resq 1 ; type of node e.g. a number, plus, minus, print
+    .value: resq 1 ; pointer to value of node
+    .left: resq 1 ; pointer to left child node
+    .right: resq 1 ; pointer to right child node
 endstruc
 
 section .data
@@ -219,15 +220,17 @@ section .text
     ; rcx = node type
     ; rdx = left pointer
     ; r8 = right pointer
+    ; r9 = node value pointer
     ; returns pointer to the location of new node in rax
     AddNode:
         ; remmeber to deal with nextfree
         mov rax, [ast_nextFree]
-        lea r9, [ast]
-        add r9, rax
-        mov qword [r9 + Node.opcode], rcx
-        mov qword [r9 + Node.left], rdx
-        mov qword [r9 + Node.right], r8
+        lea r10, [ast]
+        add r10, rax
+        mov qword [r10 + Node.opcode], rcx
+        mov qword [r10 + Node.left], rdx
+        mov qword [r10 + Node.right], r8
+        mov qword [r10 + Node.value], r9
         add rax, Node_size
         mov qword [ast_nextFree], rax
 
@@ -334,6 +337,7 @@ section .text
         mov rcx, r13
         mov rdx, rsi
         mov r8, r12
+        mov r9, 0
         call AddNode
 
         mov byte [errored], 0
@@ -444,11 +448,6 @@ section .text
 
         .add_to_ast:
             ; only token types will be identifier, str, int, float
-            mov rcx, rax
-            mov rdx, 0
-            mov r8, 0
-            call AddNode
-
             ; rsp + 32 is free i think since its used on a different path
             mov qword [rsp + 32], rax ; pointer to the node (relative)
 
@@ -501,13 +500,22 @@ section .text
         
         .save_int:
             ; convert from ascii to actual thing
+            lea rcx, [ascii_value]
+            call ConvertASCIIToInteger
             jmp .restore
         
         .save_float:
+            ; google says i have to use special registers
+            ; hmph thats gonna be a pain to learn
+            ; to do later
             jmp .restore
         
         .restore:
-            mov rax, qword [rsp + 32]
+            mov rcx, qword [rsp + 32]
+            mov rdx, 0
+            mov r8, 0
+            mov r9, rax
+            call AddNode
             add qword [token_pointer], Token_size
             jmp .epilogue
         
@@ -677,4 +685,7 @@ section .text
             add rsp, 40
             ret
     
+    ; function - converts ascii buffer (base 10) into a single integer
+    ; rcx = pointer to ascii buffer
+    ; returns the integer in eax
     ConvertASCIIToInteger:
