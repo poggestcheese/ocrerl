@@ -18,8 +18,8 @@ endstruc
 
 struc Node
     .opcode: resq 1 ; type of node e.g. a number, plus, minus, print (can be either opcode or operand)
-    .left: resq 1 ; pointer to left child node
-    .right: resq 1 ; pointer to right child node
+    .left: resq 1 ; pointer to left child node, or a number/float
+    .right: resq 1 ; pointer to right child node, or a number/float
 endstruc
 
 section .data
@@ -439,15 +439,28 @@ section .text
         .node_type_lookup:
             db 0, NODE_VAR, NODE_STR, NODE_INT, NODE_FLO, 0, 0, 0, 0
         
+        .astdata_lookup:
+            dq .epilogue, .save_identifier, .save_str, .save_int, .save_float
+
         .add_to_ast:
+            ; only token types will be identifier, str, int, float
             mov rcx, rax
             mov rdx, 0
             mov r8, 0
             call AddNode
 
-            ; add the data to ast_data
-            ; first get the data into memory
+            ; rsp + 32 is free i think since its used on a different path
+            mov qword [rsp + 32], rax ; pointer to the node (relative)
 
+            ; first get the data into memory
+            call ReadTokenValue
+            
+            ; check the token type again, branch to different ast data handlers
+            lea rax, [.astdata_lookup]
+            jmp [rax + rsi * 8]
+        
+        .save_identifier:
+            ; add the data to ast_data
             lea rcx, [token_value]
             mov rax, [token_pointer]
             add rax, rbp
@@ -455,10 +468,21 @@ section .text
             mov rdx, rax
             call AddToASTData
             ; uhh for numbers this adds them to the buffer as their ascii values
-            ; so this is actually only good for identifiers and strings oops
-            ; also the speech marks of strings are also saved lol
-            ; yh gonna need to add branching for each different token type here
-
+            jmp .restore
+        
+        .save_str:
+            ; make sure to remove speech marks i.e. read 2 less than the length, and increase read pointer by 1
+            jmp .restore
+        
+        .save_int:
+            ; convert from ascii to actual thing
+            jmp .restore
+        
+        .save_float:
+            jmp .restore
+        
+        .restore:
+            mov rax, qword [rsp + 32]
             add qword [token_pointer], Token_size
             jmp .epilogue
         
@@ -627,3 +651,5 @@ section .text
         .epilogue:
             add rsp, 40
             ret
+    
+    ConvertASCIIToInteger:
