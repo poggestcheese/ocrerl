@@ -119,11 +119,28 @@ section .text
             ret
     
     ; function - returns the value of the next token and stores it in token_value (ascii)
-    ; rcx = offset from tokens buffer of current token
-    ; returns error code if failed
+    ; rcx = current token pointer
+    ; rdx = filepath
+    ; r8 = pointer to tokens
+    ; r9 = pointer to tokens_nextFree
+    ; returns error code if failed (-1 = no next token)
     PeekToken:
+        sub rsp, 40
 
-        ret
+        add rcx, Token_size ; next token pointer (offset)
+        mov rax, -1
+        cmp [r9], r8
+        jbe .epilogue
+
+        add r8, rcx
+        mov rcx, [r8 + Token.pointer]
+        mov r8, rdx
+        mov edx, [r8 + Token.length]
+        call ReadTokenValue
+
+        .epilogue:
+            add rsp, 40
+            ret
     
     ; function - fetches the value of a token, and stores it in token_value (ascii)
     ; rcx = start pointer of token
