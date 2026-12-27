@@ -130,13 +130,14 @@ section .text
 
         add rcx, Token_size ; next token pointer (offset)
         mov rax, -1
-        cmp [r9], r8
+        cmp [r9], rcx
         jbe .epilogue
 
         add r8, rcx
         mov rcx, [r8 + Token.pointer]
-        mov r8, rdx
+        mov r9, rdx
         mov edx, [r8 + Token.length]
+        mov r8, r9
         call ReadTokenValue
 
         .epilogue:
@@ -150,7 +151,7 @@ section .text
     ; returns error code if failed (wip, add better error handling here)
     ReadTokenValue:
         push rbx ; start pointer
-        push ebp ; length
+        push rbp ; length
         push rsi ; filepath
         mov rbx, rcx
         mov ebp, edx
