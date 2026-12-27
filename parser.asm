@@ -8,8 +8,7 @@ extern SetFilePointerEx
 extern OpenFile
 extern ClearBuffer
 
-; wow this is getting very confusing
-; need to include order of operations somehow
+; future: include support for if, else if not just functions and maths
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -220,7 +219,7 @@ section .text
     ; rcx = node type
     ; rdx = left pointer
     ; r8 = right pointer
-    ; rax = pointer to the location of new node
+    ; returns pointer to the location of new node in rax
     AddNode:
         ; remmeber to deal with nextfree
         mov rax, [ast_nextFree]
@@ -286,10 +285,11 @@ section .text
         push rdi ; tokens_nextfree pointer
         push rsi ; left pointer
         push r12 ; right pointer
+        push r13 ; node type
         mov rbx, rcx
         mov rbp, rdx
         mov rdi, r8
-        sub rsp, 32
+        sub rsp, 40
 
         call ParseSingle
 
@@ -311,8 +311,36 @@ section .text
         mov r8, rdi
         call CheckOperator
 
+        cmp rax, 0
+        jbe .epilogue
+
+        mov r13, rax
+
+        ; next number
+        mov rcx, [token_pointer]
+        add rcx, Token_size
+        mov qword [token_pointer], rcx
+
+        mov rcx, rbx
+        mov rdx, rbp
+        mov r8, rdi
+        call ParseSingle
+
+        cmp rax, 0
+        jz .epilogue
+        mov r12, rax
+
+        ; add new node
+        mov rcx, r13
+        mov rdx, rsi
+        mov r8, r12
+        call AddNode
+
+        mov byte [errored], 0
+
         .epilogue:
-            add rsp, 32
+            add rsp, 40
+            pop r13
             pop r12
             pop rsi
             pop rdi
