@@ -56,6 +56,7 @@ section .bss
     token_value_nextFree resq 1
     token_pointer resq 1
     errored resb 1
+    arg_pool resq 256
 
 section .text
     global ParseTokens
@@ -360,12 +361,69 @@ section .text
     ; returns a pointer to the call node in ast in rax
     ParseFunction:
         ; calls parsemaths for each argument
+        push rbx ; filepath pointer
+        push rbp ; tokens pointer
+        push rdi ; tokens_nextfree pointer
+        push rsi ; node value
+        push r12
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rdi, r8
+        sub rsp, 32
+
+        ; currently pointing to the identifier token
+        ; manually add it to avoid infinite loop in parsesingle
+
+        mov rax, [token_pointer]
+        add rax, rbp
+        mov rcx, qword [rax + Token.pointer]
+        mov edx, dword [rax + Token.length]
+        mov r8, rbx
+        call ReadTokenValue
+
+        cmp rax, 0
+        jnz .epilogue
+
+        mov rax, [token_pointer]
+        add rax, rbp
+        mov edx, dword [rax + Token.length]
+        lea rcx, [token_value]
+        call AddToASTData
+        mov rsi, rax
+
+        ; process arguments
+        add qword [token_pointer], Token_size
+        add qword [token_pointer], Token_size
+        ; now pointing to the first argument
+
+        ; keep processing each argument with parsemaths, move forward, if its a comma move forward again, if its a ) end loop
+        ; with each process continue appending to arg_pool
+        ; then add the pointers collected by arg_pool into ast_data
+        ; then get that pointer and put it in right pointer
+        .loop:
+
+
+        mov rcx, NODE_CALL
+        mov rdx, 0
+        mov r8
+        mov r9, rsi
+        call AddNode
+
+        .epilogue:
+            add rsp, 32
+            pop r12
+            pop rsi
+            pop rdi
+            pop rbp
+            pop rbx
+            ret
     
     ; function - adds a node for an identifier or integer or sm, using the existing memory counters
     ; rcx = filepath pointer
     ; rdx = tokens pointer
     ; r8 = tokens_nextfree pointer
     ; returns a pointer to the node in ast in rax, or 0 if unexpected token, or a negative error code
+    ; future: complete float handling
     ParseSingle:
         ; calls parsefunction if the token is an identifier and when peeked the next token is a bracket
         ; calls parsemaths if the token is (
@@ -460,7 +518,7 @@ section .text
             mov rax, [token_pointer]
             add rax, rbp
             mov rcx, qword [rax + Token.pointer]
-            mov edx, qword [rax + Token.length]
+            mov edx, dword [rax + Token.length]
             mov r8, rbx
             call ReadTokenValue
 
@@ -489,7 +547,7 @@ section .text
             mov rax, [token_pointer]
             add rax, rbp
             mov rcx, qword [rax + Token.pointer + 1]
-            mov edx, qword [rax + Token.length - 2]
+            mov edx, dword [rax + Token.length - 2]
             mov r8, rbx
             call ReadTokenValue
 
