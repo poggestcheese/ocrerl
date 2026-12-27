@@ -452,6 +452,10 @@ section .text
             ; rsp + 32 is free i think since its used on a different path
             mov qword [rsp + 32], rax ; pointer to the node (relative)
 
+            ; branch string early as it needs special reading
+            cmp rsi, TOKEN_STRING
+            jz .save_str
+
             ; first get the data into memory
             mov rax, [token_pointer]
             add rax, rbp
@@ -476,13 +480,24 @@ section .text
             mov eax, dword [rax + Token.length]
             mov rdx, rax
             call AddToASTData
-            ; uhh for numbers this adds them to the buffer as their ascii values
             jmp .restore
         
         .save_str:
             ; make sure to remove speech marks
             ; no need to check first and last char are speech mark as lexer wouldve done it already
-            jmp .restore
+            ; read at Token.pointer + 1 for Token.length - 2 bytes
+            mov rax, [token_pointer]
+            add rax, rbp
+            mov rcx, qword [rax + Token.pointer + 1]
+            mov edx, qword [rax + Token.length - 2]
+            mov r8, rbx
+            call ReadTokenValue
+
+            cmp rax, 0
+            jnz .epilogue
+
+            ; pretty much identical to identifier now
+            jmp .save_identifier
         
         .save_int:
             ; convert from ascii to actual thing
