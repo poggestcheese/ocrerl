@@ -60,6 +60,7 @@ section .bss
 
 section .text
     global ParseTokens
+    global Breakpoint
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -301,7 +302,7 @@ section .text
 
         mov byte [errored], 1
         cmp rax, 0
-        jz .epilogue
+        jnz .epilogue
         mov rsi, rax
 
         ; now on the maths operator..
@@ -779,12 +780,12 @@ section .text
             cmp rcx, 6
             jae .epilogue
             cmp rcx, 0
-            jb .epilogue
+            jl .epilogue
 
             lea rax, [.symbol_lookup]
-            add rcx, rax
+            add rax, rcx
 
-            movzx rcx, byte [rcx] ; node value
+            movzx eax, byte [rax] ; node value
             jmp .epilogue
         
         .identifier:

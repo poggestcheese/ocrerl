@@ -72,7 +72,6 @@ section .bss
 
 section .text
     global main
-    global Breakpoint
     global AppendToBuffer
     global tokens
     global tokens_nextFree
@@ -109,8 +108,6 @@ section .text
     
         mov rcx, rax
         call CheckErrors
-
-        Breakpoint:
 
         call PrintTokenBuffer
 
