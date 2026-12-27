@@ -93,8 +93,7 @@ section .text
             mov eax, dword [rax + Token.type]
 
             lea rcx, [.token_lookup]
-            add rcx, rax
-            jmp [rcx]
+            jmp [rcx + rax * 8]
         
         .proceed:
             mov rcx, rbx
@@ -111,7 +110,7 @@ section .text
             jmp .loop
 
         .token_lookup:
-            dq .skip, .proceed, .proceed, .proceed, .skip, .proceed, .skip, .skip
+            dq .skip, .proceed, .proceed, .proceed, .proceed, .skip, .proceed, .skip, .skip
 
         .epilogue:
             add rsp, 32
