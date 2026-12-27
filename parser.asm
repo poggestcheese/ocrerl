@@ -474,9 +474,19 @@ section .text
                 jmp .loop
 
         .finishArgParsing:
+            ; all the pointers to the args' nodes are from 32 to r12 - 8 e.g. two args are on rsp + 32, rsp + 40
+            ; add them all to ast_data, using rsp + 32 as the start of a buffer
+
+            mov rcx, rsp
+            add rcx, 32
+            mov rdx, r12
+            sub rdx, 32
+            call AddToASTData
+            ; rax now has a single pointer to ast data
+
             mov rcx, NODE_CALL
             mov rdx, 0
-            mov r8 ; tbc
+            mov r8, rax
             mov r9, rsi
             call AddNode
             mov byte [errored], 0
