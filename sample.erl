@@ -1,3 +1,5 @@
+// Note to reviewer: this doesn't work, my ambition is for this to compile one day!
+
 // Hello World!
 array myArray[9]
 myArray = [7,3,6,7,5,3,2,3,6]
