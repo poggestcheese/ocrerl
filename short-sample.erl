@@ -1,4 +1,1 @@
-print("Hello World!")
-// I enjoy cake.
-1+1
-67
+print(1+)

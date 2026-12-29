@@ -60,7 +60,7 @@ section .bss
 
 section .text
     global ParseTokens
-    global ParseSingle.Breakpoint
+    global ParseMaths
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -462,6 +462,10 @@ section .text
                 mov rdx, rbp
                 mov r8, rdi
                 call ParseMaths
+
+                cmp rax, 0
+                jle .epilogue
+                
                 ; rax now contains pointer to node
                 mov [rsp + r12], rax
                 add r12, 8
