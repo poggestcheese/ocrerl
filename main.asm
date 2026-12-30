@@ -205,6 +205,30 @@ section .text
             pop rbx
             ret
 
+    ; procedure - converts an float to ascii, saves it to ascii_string variable in memory
+    ; xmm1 = integer
+    ConvertFloatToASCII:
+        sub rsp, 56
+        movdqu [rsp + 32], xmm6
+        mov xmm6, xmm1
+
+        lea rcx, [ascii_string]
+        lea rdx, [ascii_string_nextFree]
+        mov r8b, 1
+        call ClearBuffer
+
+        ; here
+
+        .end:
+            lea rcx, [ascii_string]
+            lea rdx, [ascii_string_nextFree]
+            mov r8b, 1
+            call ReverseBuffer
+
+            add rsp, 56
+            movdqu xmm6, [rsp + 32]
+            ret
+
     ; procedure - appends a specific item to a buffer and updates its nextFree pointer
     ; rcx = pointer to the buffer
     ; rdx = pointer to the buffer's nextFree pointer
@@ -707,16 +731,33 @@ section .text
         .print:
             call Print
             
-            lea rcx, [ast]
-            add rcx, rbx
+            lea rdx, [ast]
+            add rdx, rbx
+
+            mov rax, rdx
+            add rax, Node.opcode
+            mov rax, [rax]
+
+            cmp rdx, NODE_FLO
+            jz .printFloat
+
+            mov rcx, rdx
             add rcx, Node.value
             mov rcx, [rcx]
             call ConvertIntegerToASCII
+            jmp .end
+
+            .printFloat:
+                mov rcx, rdx
+                add rcx, Node.value
+                movsd xmm1, [rcx]
+                call ConvertFloatToASCII
             
-            lea rcx, [ascii_string]
-            call Print
-            add rbx, Node_size
-            jmp .loop
+            .end:
+                lea rcx, [ascii_string]
+                call Print
+                add rbx, Node_size
+                jmp .loop
 
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
     ; rcx = error code
