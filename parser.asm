@@ -738,12 +738,11 @@ section .text
             jmp .restore
         
         .save_float:
-            ; google says i have to use special registers
-            ; hmph thats gonna be a pain to learn
-            ; to do later
-
             ; input = token_value
-            ; mission = getting a float into xmm3, move -1 into rax to tell the function to use xmm3
+            ; mission = getting a float into xmm4, move -1 into rax to tell the function to use xmm4
+
+            ; convert the ascii into a floatt
+            mov 
 
             mov rax, -1
             jmp .restore
@@ -946,6 +945,33 @@ section .text
             mov r10, 10
             mul r10
             add rax, r9
+
+            inc r8
+            jmp .loop
+        
+        .end:
+            ret
+    
+    ; function - converts ascii buffer (base 10) into a single integer
+    ; rcx = pointer to ascii buffer - must be null terminated
+    ; returns the float in xmm0
+    ConvertASCIIToFloat:
+        mov r8, 0 ; nth digit
+        mov xmm0, 0 ; value so far
+
+        .loop:
+            movzx rdx, byte [rcx + r8]
+            cmp rdx, 0
+            jz .end
+
+            ; convert ascii to digit
+            sub rdx, 48
+            cvtsi2sd xmm1, rdx
+            ; multiply xmm0 by 10 then add to it (left to right)
+            mov rdx, 10
+            cvtsi2sd xmm2, rdx
+            mulsd xmm1, xmm2
+            addsd xmm0, xmm1
 
             inc r8
             jmp .loop
