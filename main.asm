@@ -101,7 +101,7 @@ section .text
     global ConvertASCIIToFloat
 
     main:
-        sub rsp, 40
+        sub rsp, 56
 
         mov ecx, -11
         call GetStdHandle
@@ -116,7 +116,7 @@ section .text
 
         lea rcx, [filepath]
         call TokeniseSourceCode
-        ; check for any errors
+
         mov rcx, rax
         call CheckErrors
 
@@ -128,6 +128,19 @@ section .text
         mov rcx, rax
         call CheckErrors
 
+        lea rcx, [ast]
+        lea rdx, [ast_nextFree]
+        lea r8, [ast_data]
+        lea r9, [ast_data_nextFree]
+        lea rax, [bytecode]
+        mov qword [rsp + 32], rax
+        lea rax, [bytecode_nextFree]
+        mov qword [rsp + 40], rax
+        call Compile
+
+        mov rcx, rax
+        call CheckErrors
+
         call PrintTokenBuffer
 
         lea rcx, [newline]
@@ -135,8 +148,13 @@ section .text
 
         call PrintAST
 
+        lea rcx, [newline]
+        call Print
+
+        call PrintBytecode
+
         call ExitProcess
-        add rsp, 40
+        add rsp, 56
         ret
 
     ; function - finds the length of a null-terminated buffer
@@ -845,6 +863,32 @@ section .text
                 call Print
                 add rbx, Node_size
                 jmp .loop
+
+    ; procedure - for debugging purposes
+    PrintBytecode:
+        push rbx ; pointer to current byte
+        lea rbx, [bytecode]
+        sub rsp, 32
+
+        .loop:
+            mov rax, [bytecode_nextFree]
+            lea rcx, [bytecode]
+            add rax, rcx
+            cmp rbx, rax
+            jz .end
+
+            mov rcx, byte [rbx]
+            call ConvertIntegerToASCII
+            
+            lea rcx, [ascii_string]
+            call Print
+
+            inc rbx
+            jmp .loop
+        
+        .end:
+            add rsp, 32
+            ret
 
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
     ; rcx = error code
