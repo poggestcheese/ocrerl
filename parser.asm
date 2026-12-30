@@ -9,6 +9,8 @@ extern OpenFile
 extern ClearBuffer
 extern CloseFile
 
+; [[0,0,0,0], [2,1,0,0], [2,2,0,0], [7,0,32,64], [2,2,0,0], [2,3,0,0], [2,4,0,0], [7,0,160,192]]
+
 ; future: include support for if, else if not just functions and maths
 ; future: in each parse function, if calling each other check if errored is selected (set to 1)
 
