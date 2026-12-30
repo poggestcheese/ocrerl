@@ -326,33 +326,7 @@ section .text
             ; if 2 is passed, only allow 2 and 3
             ; if 3 is passed, only allow 3
             ; if 4 is passed, allow nothing
-            .priorityChecks:
-                cmp r14, 3
-                jz .thirdPriority
-                cmp r14, 2
-                jz .secondPriority
-                cmp r14, 1
-                jz .endPriorityChecks
-                jmp .epilogue
-
-                .secondPriority:
-                    cmp rax, NODE_MUL
-                    jz .endPriorityChecks
-                    cmp rax, NODE_DIV
-                    jz .endPriorityChecks
-                    cmp rax, NODE_QUO
-                    jz .endPriorityChecks
-                    cmp rax, NODE_MOD
-                    jz .endPriorityChecks
-                    jmp .epilogue
-                
-                .thirdPriority:
-                    cmp rax, NODE_EXP
-                    jz .endPriorityChecks
-                    jmp .epilogue
-
-            .endPriorityChecks:
-                mov r13, rax
+            ; tbc
 
             ; return just rsi if its just 1 number
             mov byte [errored], 0
