@@ -22,6 +22,8 @@ extern ExitProcess
 extern Sleep
 extern GetLastError
 extern ParseTokens
+extern Compile
+extern Execute
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -218,6 +220,7 @@ section .text
         call ClearBuffer
 
         ; here
+        ; to do (not strictly ig nice to have)
 
         .end:
             lea rcx, [ascii_string]
