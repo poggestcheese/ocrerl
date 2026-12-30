@@ -1,8 +1,4 @@
-; lexical analysis
-; symbol table
-; syntax analysis
-; semantic analysis
-; code generation
+; future: define everything here and pass pointers
 
 ; error codes:
 ; -1 = invalid path
@@ -93,6 +89,8 @@ section .text
     global Breakpoint
     global AppendToBuffer
     global ClearBuffer
+    global tokens
+    global tokens_nextFree
     global ast
     global ast_data
     global ast_nextFree
@@ -298,7 +296,7 @@ section .text
     ConvertFloatToASCII:
         sub rsp, 56
         movdqu [rsp + 32], xmm6
-        mov xmm6, xmm1
+        movups xmm6, xmm1
 
         lea rcx, [ascii_string]
         lea rdx, [ascii_string_nextFree]
@@ -834,7 +832,7 @@ section .text
             add rcx, Node.value
             mov rcx, [rcx]
             call ConvertIntegerToASCII
-            jmp .end
+            jmp .reloop
 
             .printFloat:
                 mov rcx, rdx
@@ -842,7 +840,7 @@ section .text
                 movsd xmm1, [rcx]
                 call ConvertFloatToASCII
             
-            .end:
+            .reloop:
                 lea rcx, [ascii_string]
                 call Print
                 add rbx, Node_size
