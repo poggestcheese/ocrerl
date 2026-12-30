@@ -291,6 +291,7 @@ section .text
     ; r8 = tokens_nextfree pointer
     ; r9 = minimum priority in bodmas (add+sub=1, div+mul+mod=2, exp=3)
     ; returns a pointer to the operation's node in ast e.g. plus in rax
+    ; consume somewhere
     ParseMaths:
         ; calls parsesingle for left and right
         push rbx ; filepath pointer
@@ -403,6 +404,11 @@ section .text
             ; pointer is now past the 2nd number, check if its a symbol
             ; if it is we need a higher node with its left pointer to the node we just made and the right pointer to the node of the single other number
             ; so save the current "left pointer"
+
+            ; advance
+            mov rcx, [token_pointer]
+            add rcx, Token_size
+            mov qword [token_pointer], rcx
             
             mov rsi, rax
             jmp .loop
