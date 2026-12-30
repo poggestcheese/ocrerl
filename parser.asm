@@ -957,7 +957,9 @@ section .text
     ; returns the float in xmm0
     ConvertASCIIToFloat:
         mov r8, 0 ; nth digit
-        mov xmm0, 0 ; value so far
+        xorpd xmm0, xmm0 ; value so far
+        mov rdx, 10
+        cvtsi2sd xmm2, rdx
 
         .loop:
             movzx rdx, byte [rcx + r8]
@@ -968,9 +970,7 @@ section .text
             sub rdx, 48
             cvtsi2sd xmm1, rdx
             ; multiply xmm0 by 10 then add to it (left to right)
-            mov rdx, 10
-            cvtsi2sd xmm2, rdx
-            mulsd xmm1, xmm2
+            mulsd xmm0, xmm2
             addsd xmm0, xmm1
 
             inc r8
