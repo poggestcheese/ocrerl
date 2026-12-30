@@ -352,17 +352,8 @@ section .text
             ; so save the current "left pointer"
             
             mov rsi, rax
-            mov rcx, rbx
-            mov rdx, rbp
-            mov r8, rdi
-            call CheckOperator
-
-            cmp rax, 0
-            jl .epilogue
-
-            ; 
+            jmp .loop
         
-
         mov byte [errored], 0
 
         .epilogue:
