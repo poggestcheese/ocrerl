@@ -1,6 +1,5 @@
 default rel
-extern AppendToBuffer
-extern ClearBuffer
+extern AppendToBuffer, ClearBuffer
 
 struc Node
     .opcode: resq 1 ; type of node e.g. a number, plus, minus, print
@@ -47,6 +46,7 @@ section .bss
     opcode resb 1
     operand resq 1
     data resb 4096
+    data_nextFree resq 1
 
 section .text
     global Compile
@@ -161,11 +161,49 @@ section .text
     ; rcx = pointer into astdata
     ; rdx = start pointer for ast_data
     ; r8 = pointer to the buffer you want the data in
+    ; r9 = pointer to buffer nextFree pointer
     FetchFromASTData:
-        add rdx, rcx
-        mov rax, qword [rdx]
+        push rbx
+        push rbp
+        push rsi
+        push rdi
+        mov rbx, rcx
+        mov rbp, rdx
+        mov rsi, r8
+        mov rdi, r9
+        sub rsp, 40
 
+        mov rcx, rsi
+        mov rdx, rdi
+        mov r8b, 1
+        call ClearBuffer
 
+        mov rax, rbp
+        add rax, rbx
+        mov rbx, rax
+        mov rax, qword [rax] ; bytes left to read
+
+        add rbx, 8 ; pointer to beginning of the data
+        .loop:
+            cmp rax, 0
+            jz .end
+
+            mov rcx, rsi
+            mov rdx, rdi
+            mov r8b, byte [rbx]
+            mov r9b, 1
+            call AppendToBuffer
+
+            dec rax
+            inc rbx
+            jmp .loop
+
+        .end:
+            add rsp, 40
+            pop rsi
+            pop rbp
+            pop rbx
+            ret
 
     ; function - finds the address of the corresponding symbol, otherwise adds a new entry
     ; rcx = pointer to symbol
@@ -225,6 +263,7 @@ section .text
             mov rcx, rsi
             mov rdx, r13
             lea r8, [data]
+            lea r9, [data_nextFree]
             call FetchFromASTData
 
             lea rcx, [data]
