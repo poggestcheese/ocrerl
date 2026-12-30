@@ -62,7 +62,7 @@ section .bss
 
 section .text
     global ParseTokens
-    global ParseMaths
+    global ParseSingle
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -228,9 +228,11 @@ section .text
     ; rcx = node type
     ; rdx = left pointer
     ; r8 = right pointer
-    ; r9 = node value pointer
+    ; r9 = node value pointer (integer), pass -1 to turn on float mode
+    ; xmm4 = node value pointer (float)
     ; returns pointer to the location of new node in rax
     AddNode:
+        cmp r9, -1
         ; remmeber to deal with nextfree
         mov rax, [ast_nextFree]
         lea r10, [ast]
@@ -238,12 +240,20 @@ section .text
         mov qword [r10 + Node.opcode], rcx
         mov qword [r10 + Node.left], rdx
         mov qword [r10 + Node.right], r8
+        cmp r9, -1
+        jz .float
         mov qword [r10 + Node.value], r9
-        add rax, Node_size
-        mov qword [ast_nextFree], rax
 
-        sub rax, Node_size
-        ret
+        .end:
+            add rax, Node_size
+            mov qword [ast_nextFree], rax
+
+            sub rax, Node_size
+            ret
+        
+        .float:
+            movsd [r10 + Node.value], xmm4
+            jmp .end
     
     ; function - adds something to ast data
     ; rcx = pointer to the thing
@@ -291,7 +301,6 @@ section .text
     ; r8 = tokens_nextfree pointer
     ; r9 = minimum priority in bodmas (add+sub=1, div+mul+mod=2, exp=3)
     ; returns a pointer to the operation's node in ast e.g. plus in rax
-    ; consume somewhere
     ParseMaths:
         ; calls parsesingle for left and right
         push rbx ; filepath pointer
@@ -732,6 +741,11 @@ section .text
             ; google says i have to use special registers
             ; hmph thats gonna be a pain to learn
             ; to do later
+
+            ; input = token_value
+            ; mission = getting a float into xmm3, move -1 into rax to tell the function to use xmm3
+
+            mov rax, -1
             jmp .restore
         
         .restore:
