@@ -286,19 +286,22 @@ section .text
     ; rcx = filepath pointer
     ; rdx = tokens pointer
     ; r8 = tokens_nextfree pointer
+    ; r9 = minimum priority in bodmas (add+sub=1, div+mul+mod=2, exp=3)
     ; returns a pointer to the operation's node in ast e.g. plus in rax
     ParseMaths:
         ; calls parsesingle for left and right
         push rbx ; filepath pointer
         push rbp ; tokens buffer pointer
         push rdi ; tokens_nextfree pointer
+        push r14 ; minimum priority
         push rsi ; left pointer
         push r12 ; right pointer
         push r13 ; node type
         mov rbx, rcx
         mov rbp, rdx
         mov rdi, r8
-        sub rsp, 40
+        mov r14, r9
+        sub rsp, 32
 
         mov byte [errored], 1
 
@@ -317,7 +320,25 @@ section .text
 
             cmp rax, 0
             jl .epilogue
-            mov r13, rax
+            ; check if the priority level of the operation is equal to or exceeds the minimum value passed
+            ; if 1 is passed, allow any
+            ; if 2 is passed, only allow 2 and 3
+            ; if 3 is passed, only allow 3
+            .priorityChecks:
+                cmp r14, 3
+                jz .thirdPriority
+                cmp r14, 2
+                jz .secondPriority
+                cmp r14, 1
+                jz .endPriorityChecks
+                jmp .epilogue
+
+                .secondPriority:
+                
+                .thirdPriority:
+
+            .endPriorityChecks:
+                mov r13, rax
 
             ; return just rsi if its just 1 number
             mov byte [errored], 0
@@ -353,14 +374,20 @@ section .text
             
             mov rsi, rax
             jmp .loop
+
+            ; bodmas
+            ; the highest priority operator is the highest node, all the other ones are left to right
+            ; store current highest priority operator in a register
+            ; recursion?
         
         mov byte [errored], 0
 
         .epilogue:
-            add rsp, 40
+            add rsp, 32
             pop r13
             pop r12
             pop rsi
+            pop r14
             pop rdi
             pop rbp
             pop rbx
