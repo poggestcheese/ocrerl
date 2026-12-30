@@ -312,6 +312,8 @@ section .text
         jle .epilogue
         mov rsi, rax
 
+        ; above is ok
+
         .loop:
             ; pointer now on next token, check its a valid symbol
             mov rcx, rbx
@@ -330,6 +332,7 @@ section .text
 
             ; return just rsi if its just 1 number
             mov byte [errored], 0
+            mov r13, rax
             mov rax, rsi
             cmp r13, 0 ; checking if its NOT an operator
             jz .epilogue
