@@ -323,6 +323,18 @@ section .text
 
             cmp rax, 0
             jl .epilogue
+
+            mov r13, rax
+
+            ; return just rsi if its just 1 number (by checking if the number next is not an operator)
+            mov byte [errored], 0
+            mov rax, rsi
+            cmp r13, 0 ; checking if its NOT an operator
+            jz .epilogue
+            mov byte [errored], 1
+
+            ; the next thing IS an operator, so check if priority level matches or exceeds minimum
+
             ; check if the priority level of the operation is equal to or exceeds the minimum value passed
             ; if 1 is passed, allow any
             ; if 2 is passed, only allow 2 and 3
@@ -330,13 +342,38 @@ section .text
             ; if 4 is passed, allow nothing
             ; tbc
 
-            ; return just rsi if its just 1 number
-            mov byte [errored], 0
-            mov r13, rax
-            mov rax, rsi
-            cmp r13, 0 ; checking if its NOT an operator
-            jz .epilogue
-            mov byte [errored], 1
+            ; move the pointer back if we are terminating early and return node in rax (rsi)
+
+            .priorityChecks:
+                mov rcx, [token_pointer]
+                sub rcx, Token_size
+                mov qword [token_pointer], rcx
+
+                cmp r14, 1
+                jz .continueProcessing
+                cmp r14, 2
+                jz .secondPriority
+                cmp r14, 3
+                jz .thirdPriority
+                cmp r14, 4
+                jz .epilogue
+
+                .secondPriority:
+                    cmp r13, NODE_ADD
+                    jz .epilogue
+                    cmp r13, NODE_SUB
+                    jz .epilogue
+                    jmp .continueProcessing
+                
+                .thirdPriority:
+                    cmp r13, NODE_EXP
+                    jnz .epilogue
+            
+            .continueProcessing:
+                ; add back
+                mov rcx, [token_pointer]
+                sub rcx, Token_size
+                mov qword [token_pointer], rcx
 
             ; next number
             mov rcx, [token_pointer]
