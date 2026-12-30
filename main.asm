@@ -130,6 +130,12 @@ section .text
         mov rcx, rax
         call CheckErrors
 
+        ; start on the root node
+        mov rcx, [ast_nextFree]
+        sub rcx, 32
+        lea rdx, [ast]
+        add rcx, rdx
+
         lea rcx, [ast]
         lea rdx, [ast_data]
         lea r8, [bytecode]
