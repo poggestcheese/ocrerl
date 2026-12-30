@@ -131,6 +131,12 @@ section .text
 
         call PrintAST
 
+        mov rcx, 1
+        call ConvertIntegerToASCII
+
+        lea rcx, [ascii_string]
+        call Print
+
         call ExitProcess
         add rsp, 40
         ret
