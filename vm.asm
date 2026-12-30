@@ -1,5 +1,6 @@
 default rel
 extern bytecode
+extern bytecode_nextFree
 
 section .data
 
@@ -9,4 +10,3 @@ section .text
     global Execute
 
     Execute:
-        

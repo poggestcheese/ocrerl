@@ -1,8 +1,4 @@
 default rel
-extern ast
-extern ast_nextFree
-extern ast_data
-extern ast_data_nextFree
 extern AppendToBuffer
 extern ClearBuffer
 
@@ -14,15 +10,27 @@ struc Node
 endstruc
 
 section .data
+    STACK_PUSH equ 0x00
+    STACK_POP equ 0x01
+    STACK_ADD equ 0x02
+    STACK_SUB equ 0x03
+    STACK_MUL equ 0x04
+    STACK_QUO equ 0x05
+    STACK_DIV equ 0x06
+    STACK_MOD equ 0x07
 
 section .bss
-    bytecode resb 4096
-    bytecode_nextFree resq 1
-    node_pointer resq 1
-
+    node_pointer resq 1 ; points to current node in ast
 
 section .text
     global Compile
 
+    ; procedure - spits out bytecode from an ast
+    ; rcx = pointer to ast buffer
+    ; rdx = pointer to ast_nextfree
+    ; r8 = pointer to ast_data
+    ; r9 = pointer to ast_data_nextfree
+    ; [rsp + 32] = pointer to bytecode buffer
+    ; [rsp + 40] = pointer to bytecode_nextFree
     Compile:
-        ; 
+        mov qword [node_pointer], rcx

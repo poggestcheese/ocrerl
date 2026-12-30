@@ -3,11 +3,9 @@ extern ast
 extern ast_nextFree
 extern ast_data
 extern ast_data_nextFree
-extern ReadFile
-extern SetFilePointerEx
-extern OpenFile
-extern ClearBuffer
-extern CloseFile
+
+extern ConvertASCIIToInteger, ConvertASCIIToFloat, ClearBuffer
+extern ReadFile, SetFilePointerEx, OpenFile, CloseFile
 
 ; [[0,0,0,0], [2,1,0,0], [2,2,0,0], [7,0,32,64], [2,2,0,0], [2,3,0,0], [2,4,0,0], [7,0,160,192]]
 
@@ -62,7 +60,6 @@ section .bss
 
 section .text
     global ParseTokens
-    global ParseSingle
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -927,87 +924,4 @@ section .text
 
         .epilogue:
             add rsp, 40
-            ret
-    
-    ; function - converts ascii buffer (base 10) into a single integer
-    ; rcx = pointer to ascii buffer - must be null terminated
-    ; returns the integer in eax
-    ConvertASCIIToInteger:
-        mov r8, 0 ; nth digit
-        mov rax, 0 ; value so far
-
-        .loop:
-            movzx rdx, byte [rcx + r8]
-            cmp rdx, 0
-            jz .end
-
-            ; convert ascii to digit
-            sub rdx, 48
-            ; multiply rax by 10 then add to it (left to right)
-            mov r9, rdx
-            mov r10, 10
-            mul r10
-            add rax, r9
-
-            inc r8
-            jmp .loop
-        
-        .end:
-            ret
-    
-    ; function - converts ascii buffer (base 10) into a single float
-    ; rcx = pointer to ascii buffer - must be null terminated
-    ; returns the float in xmm0
-    ConvertASCIIToFloat:
-        ; for 12.34:
-        ; start with 0
-        ; 1: multiply by 10, add 1 (1)
-        ; 2: multiply by 10, add 2 (10 + 2)
-        ; .: skip, change flag to divide
-        ; 3: divide by 10, add to xmm0, multiply xmm3 by 10
-        ; 4: divide by 100, add to xmm0
-
-        ; skip the dot
-        mov r8, 0 ; nth digit
-        xorpd xmm0, xmm0 ; value so far
-        mov rdx, 10
-        cvtsi2sd xmm2, rdx ; 10.0
-        cvtsi2sd xmm3, rdx ; 10.0 (division amount)
-        mov rax, 0 ; before dot mode, 1 = after dot mode
-
-        .before_dot:
-            movzx rdx, byte [rcx + r8]
-            cmp rdx, 0
-            jz .end
-
-            inc r8
-            cmp rdx, 46
-            jz .after_dot
-            dec r8
-
-            ; convert ascii to digit
-            sub rdx, 48
-            cvtsi2sd xmm1, rdx
-            ; multiply xmm0 by 10 then add to it (left to right)
-            mulsd xmm0, xmm2
-            addsd xmm0, xmm1
-
-            inc r8
-            jmp .before_dot
-        
-        .after_dot:
-            movzx rdx, byte [rcx + r8]
-            cmp rdx, 0
-            jz .end
-
-            sub rdx, 48
-            cvtsi2sd xmm1, rdx
-            divsd xmm1, xmm3
-            mulsd xmm3, xmm2
-
-            addsd xmm0, xmm1
-            inc r8
-            jmp .after_dot
-        
-        .end:
             ret
