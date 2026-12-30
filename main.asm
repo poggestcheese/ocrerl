@@ -100,6 +100,7 @@ section .text
     global ConvertASCIIToInteger
     global ConvertFloatToASCII
     global ConvertASCIIToFloat
+    global PrintBytecode
 
     main:
         sub rsp, 40
@@ -846,7 +847,7 @@ section .text
             add rax, Node.opcode
             mov rax, [rax]
 
-            cmp rdx, NODE_FLO
+            cmp rdx, [NODE_FLO]
             jz .printFloat
 
             mov rcx, rdx
@@ -891,6 +892,7 @@ section .text
         
         .end:
             add rsp, 32
+            pop rbx
             ret
 
     ; procedure - checks if there were any errors, print them and exit, otherwise continue
