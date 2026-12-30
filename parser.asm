@@ -300,55 +300,68 @@ section .text
         mov rdi, r8
         sub rsp, 40
 
-        call ParseSingle
-
         mov byte [errored], 1
-        cmp rax, 0 ; why is rax 0?
+
+        ; process first item as itself
+        call ParseSingle
+        cmp rax, 0
         jle .epilogue
-        mov byte [errored], 0
         mov rsi, rax
 
-        ; now on the maths operator..
-        ; check its a symbol, and a valid symbol
+        .loop:
+            ; pointer now on next token, check its a valid symbol
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rdi
+            call CheckOperator
 
-        ; outsource to another function?
-        mov rcx, rbx
-        mov rdx, rbp
-        mov r8, rdi
-        call CheckOperator
+            cmp rax, 0
+            jl .epilogue
+            mov r13, rax
 
-        cmp rax, 0
-        jl .epilogue
+            ; return just rsi if its just 1 number
+            mov byte [errored], 0
+            mov rax, rsi
+            cmp r13, 0 ; checking if its NOT an operator
+            jz .epilogue
+            mov byte [errored], 1
 
-        mov r13, rax
+            ; next number
+            mov rcx, [token_pointer]
+            add rcx, Token_size
+            mov qword [token_pointer], rcx
 
-        ; return just rsi if its just 1 number
-        mov byte [errored], 0
-        mov rax, rsi
-        cmp r13, 0 ; checking if its NOT an operator
-        jz .epilogue
-        mov byte [errored], 1
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rdi
+            call ParseSingle
 
-        ; next number
-        mov rcx, [token_pointer]
-        add rcx, Token_size
-        mov qword [token_pointer], rcx
+            cmp rax, 0
+            jle .epilogue
+            mov r12, rax
 
-        mov rcx, rbx
-        mov rdx, rbp
-        mov r8, rdi
-        call ParseSingle
+            ; add new node
+            mov rcx, r13
+            mov rdx, rsi
+            mov r8, r12
+            mov r9, 0
+            call AddNode
 
-        cmp rax, 0
-        jle .epilogue
-        mov r12, rax
+            ; pointer is now past the 2nd number, check if its a symbol
+            ; if it is we need a higher node with its left pointer to the node we just made and the right pointer to the node of the single other number
+            ; so save the current "left pointer"
+            
+            mov rsi, rax
+            mov rcx, rbx
+            mov rdx, rbp
+            mov r8, rdi
+            call CheckOperator
 
-        ; add new node
-        mov rcx, r13
-        mov rdx, rsi
-        mov r8, r12
-        mov r9, 0
-        call AddNode
+            cmp rax, 0
+            jl .epilogue
+
+            ; 
+        
 
         mov byte [errored], 0
 
