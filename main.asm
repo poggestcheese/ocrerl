@@ -83,6 +83,7 @@ section .bss
     ast_data_nextFree resq 1
     bytecode resb 4096
     bytecode_nextFree resq 1
+    symbol_table resb 4096
 
 section .text
     global main
@@ -132,6 +133,8 @@ section .text
         lea rdx, [ast_data]
         lea r8, [bytecode]
         lea r9, [bytecode_nextFree]
+        lea rax, [symbol_table]
+        mov qword [rsp + 32], rax
         call Compile
 
         mov rcx, rax

@@ -45,17 +45,20 @@ section .text
     ; rdx = pointer to ast_data
     ; r8 = pointer to bytecode buffer
     ; r9 = pointer to bytecode_nextFree
+    ; [rsp + 32] = pointer to symbol table
     Compile:
         push rbx ; pointing to current node
         push rbp ; pointing to the start of bytecode buffer
         push rsi ; pointing to the start of ast_data buffer
         push rdi ; pointing to bytecode_nextFree
+        push r12 ; pointing to symbol table
 
         mov rbx, rcx
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
-        sub rsp, 40
+        mov r12, [rsp + 32]
+        sub rsp, 48
 
         .left_child:
             ; check if current node has children
@@ -89,6 +92,7 @@ section .text
             mov rdx, [rbx + Node.value]
             lea r8, [opcode]
             lea r9, [operand]
+            mov qword [rsp + 32], r12
             call BuildBytecode
 
             mov rbx, rax
@@ -105,7 +109,8 @@ section .text
             mov r9b, rbx
             call AppendToBuffer
 
-        add rsp, 40
+        add rsp, 48
+        pop r12
         pop rdi
         pop rsi
         pop rbp
@@ -129,25 +134,44 @@ section .text
     ; rdx = node value
     ; r8 = pointer to buffer to write opcode to
     ; r9 = pointer to buffer to write operand to
+    ; [rsp + 32] = pointer to symbol table
     ; returns size of operand in rax (0 or 8)
     BuildBytecode:
         push rsi
         push rdi
         push rbx
+        push rbp
+        mov rbp, rcx
         mov rsi, rdx
         mov rdi, r8
         mov rbx, r9
-        sub rsp, 32
+        sub rsp, 40
 
         call IdentifyOpcode
-        mov byte [opcode], rax
+        mov byte [rdi], rax
 
         mov rcx, rax
         call CheckOperand
 
-        ; node values can be pointers for NODE_VAR, NODE_STR
+        cmp rax, 0
+        jz .end
 
-        add rsp, 32
-        pop rbx
-        pop rdi
-        pop rsi
+        ; node values can be pointers for NODE_VAR, NODE_STR
+        cmp rbp, NODE_VAR
+        jz .fetch_from_ASTData
+        cmp rbp, NODE_STR
+        jz .fetch_from_ASTData
+        
+        mov qword [r9], rsi
+        jmp .end
+
+        .fetch_from_ASTData:
+            ; begin building a symbol table
+
+        .end:
+            add rsp, 40
+            pop rbp
+            pop rbx
+            pop rdi
+            pop rsi
+            ret
