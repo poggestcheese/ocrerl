@@ -372,7 +372,7 @@ section .text
             .continueProcessing:
                 ; add back
                 mov rcx, [token_pointer]
-                sub rcx, Token_size
+                add rcx, Token_size
                 mov qword [token_pointer], rcx
 
             ; next number
