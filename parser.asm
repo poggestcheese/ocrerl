@@ -742,7 +742,10 @@ section .text
             ; mission = getting a float into xmm4, move -1 into rax to tell the function to use xmm4
 
             ; convert the ascii into a floatt
-            mov 
+            lea rcx, [token_value]
+            call ConvertASCIIToFloat
+
+            movsd xmm4, xmm0
 
             mov rax, -1
             jmp .restore
