@@ -710,6 +710,7 @@ section .text
             lea rcx, [ast]
             add rcx, rbx
             add rcx, Node.value
+            mov rcx, [rcx]
             call ConvertIntegerToASCII
             
             lea rcx, [ascii_string]
