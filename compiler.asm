@@ -142,7 +142,14 @@ section .text
     ; rcx = opcode
     ; returns 0 if not, 1 if it should in rax
     CheckOperand:
-        
+        mov rax, 0
+
+        cmp rcx, GENERIC_POP
+        jz .end
+
+        mov rax, 1
+        .end:
+            ret
 
     ; procedure - fetches something from ast_data buffer using its pointer
     ; rcx = pointer into astdata
