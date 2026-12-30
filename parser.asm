@@ -118,6 +118,7 @@ section .text
             mov rcx, rbx
             mov rdx, rbp
             mov r8, rsi
+            mov r9, 1
             call ParseMaths
 
             cmp byte [errored], 1
@@ -507,6 +508,7 @@ section .text
                 mov rcx, rbx
                 mov rdx, rbp
                 mov r8, rdi
+                mov r9, 1
                 call ParseMaths
 
                 cmp rax, 0
@@ -736,6 +738,7 @@ section .text
             mov rcx, rbx
             mov rdx, rbp
             mov r8, rdi
+            mov r9, 1
             call ParseMaths
             ; token pointer must be pointing at a number or ident or sm
 
