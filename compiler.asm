@@ -40,7 +40,8 @@ section .data
     MUL_FLO equ 0x0E
     DIV_FLO equ 0x0F
     EXP_FLO equ 0x10
-    HLT_PRGM equ 0x11
+    CALL_FUNC equ 0x11
+    HLT_PRGM equ 0x12
 
 section .bss
     opcode resb 1
@@ -126,19 +127,22 @@ section .text
         pop rbx
         ret
     
-    ; function - identifies the opcode from a node type
+    ; function - identifies the opcode from a node type (integers only for now, what do we do with functions?)
     ; rcx = node type
     ; returns opcode in rax
     IdentifyOpcode:
-
+        lea rax, [.lookup]
+        add rax, rcx
+        mov rax, [rax]
+        ret
         .lookup:
-            db 0xff, 
+            db 0xff, PUSH_STR, PUSH_INT, PUSH_FLO, PUSH_VAR, ADD_INT, SUB_INT, MUL_INT, DIV_INT, QUO_INT, MOD_INT, EXP_INT, CALL_FUNC
 
     ; function - determines whether specific opcode requires an operand
     ; rcx = opcode
     ; returns 0 if not, 1 if it should in rax
     CheckOperand:
-
+        
 
     ; procedure - fetches something from ast_data buffer using its pointer
     ; rcx = pointer into astdata
