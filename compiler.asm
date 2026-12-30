@@ -46,6 +46,7 @@ section .data
 section .bss
     opcode resb 1
     operand resq 1
+    data resb 4096
 
 section .text
     global Compile
@@ -103,6 +104,7 @@ section .text
             lea r8, [opcode]
             lea r9, [operand]
             mov qword [rsp + 32], r12
+            mov qword [rsp + 40], rsi
             call BuildBytecode
 
             mov rbx, rax
@@ -142,22 +144,32 @@ section .text
     ; rcx = opcode
     ; returns 0 if not, 1 if it should in rax
     CheckOperand:
-        mov rax, 0
+        mov rax, 1
 
         cmp rcx, GENERIC_POP
+        jbe .end
+        cmp rcx, CALL_FUNC
+        jz .end
+        cmp rcx, HLT_PRGM
         jz .end
 
-        mov rax, 1
+        mov rax, 0
         .end:
             ret
 
     ; procedure - fetches something from ast_data buffer using its pointer
     ; rcx = pointer into astdata
+    ; rdx = start pointer for ast_data
+    ; r8 = pointer to the buffer you want the data in
     FetchFromASTData:
-        
+        add rdx, rcx
+        mov rax, qword [rdx]
+
+
 
     ; function - finds the address of the corresponding symbol, otherwise adds a new entry
     ; rcx = pointer to symbol
+    ; rdx = pointer to start of symbol table
     ; returns the offset in rax
     SearchSymbolTable:
 
@@ -168,19 +180,24 @@ section .text
     ; r8 = pointer to buffer to write opcode to
     ; r9 = pointer to buffer to write operand to
     ; [rsp + 32] = pointer to symbol table
+    ; [rsp + 40] = pointer to start of ast_data
     ; returns size of operand in rax (0 or 8)
     BuildBytecode:
+        mov r10, qword [rsp + 40]
+        mov r11, qword [rsp + 48]
         push rsi
         push rdi
         push rbx
         push rbp
         push r12
+        push r13
         mov rbp, rcx
         mov rsi, rdx
         mov rdi, r8
         mov rbx, r9
-        mov r12, qword [rsp + 32]
-        sub rsp, 48
+        mov r12, r10
+        mov r13, r11
+        sub rsp, 56
 
         call IdentifyOpcode
         mov byte [rdi], rax
@@ -206,13 +223,18 @@ section .text
             ; then search symbol table
             ; use the rax as operand
             mov rcx, rsi
+            mov rdx, r13
+            lea r8, [data]
             call FetchFromASTData
 
+            lea rcx, [data]
+            mov rdx, r12
             call SearchSymbolTable
             mov qword [rbx], rax
 
         .end:
-            add rsp, 48
+            add rsp, 56
+            pop r13
             pop r12
             pop rbp
             pop rbx
