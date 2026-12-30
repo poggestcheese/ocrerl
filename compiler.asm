@@ -18,19 +18,63 @@ section .data
     STACK_QUO equ 0x05
     STACK_DIV equ 0x06
     STACK_MOD equ 0x07
+    STACK_HLT equ 0x08
 
 section .bss
-    node_pointer resq 1 ; points to current node in ast
+    instruction resb 9
 
 section .text
     global Compile
 
     ; procedure - spits out bytecode from an ast
-    ; rcx = pointer to ast buffer
-    ; rdx = pointer to ast_nextfree
-    ; r8 = pointer to ast_data
-    ; r9 = pointer to ast_data_nextfree
-    ; [rsp + 32] = pointer to bytecode buffer
-    ; [rsp + 40] = pointer to bytecode_nextFree
+    ; rcx = pointer to ast buffer (or node to visit)
+    ; rdx = pointer to ast_data
+    ; r8 = pointer to bytecode buffer
+    ; r9 = pointer to bytecode_nextFree
     Compile:
-        mov qword [node_pointer], rcx
+        push rbx ; pointing to current node
+        push rbp ; pointing to the start of bytecode buffer
+        push rsi ; pointing to the start of ast_data buffer
+        push rdi ; pointing to bytecode_nextFree
+
+        mov rbx, rcx
+        mov rbp, r8
+        mov rsi, rdx
+        mov rdi, r9
+        sub rsp, 40
+
+        .left_child:
+            ; check if current node has children
+            mov rcx, [rbx + Node.left]
+            cmp rcx, 0
+            jz .right_child
+
+            mov rdx, rsi
+            mov r8, rbp
+            mov r9, rdi
+            call Compile
+            jmp .right_child
+
+        .right_child:
+            mov rcx, [rbx + Node.right]
+            cmp rcx, 0
+            jz .generateBytecode
+
+            mov rdx, rsi
+            mov r8, rbp
+            mov r9, rdi
+            call Compile
+            jmp .generateBytecode
+        
+        .generateBytecode:
+            ; append opcode, and if applicable operand
+            ; first find the opcode appropriate for the node type
+            ; then depending on the node type, load the node value as operand
+            ; then append
+
+        add rsp, 40
+        pop rdi
+        pop rsi
+        pop rbp
+        pop rbx
+        ret

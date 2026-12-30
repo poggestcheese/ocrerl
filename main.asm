@@ -101,7 +101,7 @@ section .text
     global ConvertASCIIToFloat
 
     main:
-        sub rsp, 56
+        sub rsp, 40
 
         mov ecx, -11
         call GetStdHandle
@@ -129,13 +129,9 @@ section .text
         call CheckErrors
 
         lea rcx, [ast]
-        lea rdx, [ast_nextFree]
-        lea r8, [ast_data]
-        lea r9, [ast_data_nextFree]
-        lea rax, [bytecode]
-        mov qword [rsp + 32], rax
-        lea rax, [bytecode_nextFree]
-        mov qword [rsp + 40], rax
+        lea rdx, [ast_data]
+        lea r8, [bytecode]
+        lea r9, [bytecode_nextFree]
         call Compile
 
         mov rcx, rax
@@ -154,7 +150,7 @@ section .text
         call PrintBytecode
 
         call ExitProcess
-        add rsp, 56
+        add rsp, 40
         ret
 
     ; function - finds the length of a null-terminated buffer
