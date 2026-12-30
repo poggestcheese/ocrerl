@@ -95,6 +95,7 @@ section .text
     global ast_data
     global ast_nextFree
     global ast_data_nextFree
+    global ConvertIntegerToASCII
 
     main:
         sub rsp, 40
@@ -130,12 +131,6 @@ section .text
         call Print
 
         call PrintAST
-
-        mov rcx, 1
-        call ConvertIntegerToASCII
-
-        lea rcx, [ascii_string]
-        call Print
 
         call ExitProcess
         add rsp, 40
@@ -177,13 +172,15 @@ section .text
 
         mov rax, rbx
         .loop:
-            cmp rax, 0
+            cmp rbx, 0
             jz .end
+            mov rax, rbx
             mov rcx, 10
             xor rdx, rdx
             div rcx
             ; convert its modulus to ascii then append it to buffer
             add rdx, 48
+            mov rbx, rax
 
             lea rcx, [ascii_string]
             mov r8, rdx
