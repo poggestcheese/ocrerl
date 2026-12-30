@@ -339,6 +339,10 @@ section .text
         mov rax, [rdx]
         add rcx, rax
         movzx r9, r9b
+
+        cmp r9, 0
+        jz .end
+
         add rax, r9
         mov qword [rdx], rax
 

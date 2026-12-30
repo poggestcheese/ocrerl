@@ -21,7 +21,8 @@ section .data
     STACK_HLT equ 0x08
 
 section .bss
-    instruction resb 9
+    opcode resb 1
+    operand resq 1
 
 section .text
     global Compile
@@ -70,7 +71,26 @@ section .text
             ; append opcode, and if applicable operand
             ; first find the opcode appropriate for the node type
             ; then depending on the node type, load the node value as operand
-            ; then append
+            ; then append to bytecode buffer
+            mov rcx, [rbx + Node.type]
+            mov rdx, [rbx + Node.value]
+            lea r8, [opcode]
+            lea r9, [operand]
+            call BuildBytecode
+
+            mov rbx, rax
+
+            lea rcx, [bytecode]
+            lea rdx, [bytecode_nextFree]
+            mov r8b, [opcode]
+            mov r9b, 1
+            call AppendToBuffer
+
+            lea rcx, [bytecode]
+            lea rdx, [bytecode_nextFree]
+            mov r8b, [operand]
+            mov r9b, rbx
+            call AppendToBuffer
 
         add rsp, 40
         pop rdi
@@ -78,3 +98,17 @@ section .text
         pop rbp
         pop rbx
         ret
+    
+    ; function - identifies the opcode from a node type
+    ; rcx = node type
+    ; returns opcode in rax
+    IdentifyOpcode:
+
+    ; function - determines whether specific opcode requires an operand
+    ; rcx = opcode
+    ; returns 0 if not, 1 if it should in rax
+    IdentifyOpcode:
+
+    ; function - builds opcode and operand from a node type and value
+    ; returns size of operand in rax (0 or 8)
+    BuildBytecode:
