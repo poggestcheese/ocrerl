@@ -955,19 +955,35 @@ section .text
         .end:
             ret
     
-    ; function - converts ascii buffer (base 10) into a single integer
+    ; function - converts ascii buffer (base 10) into a single float
     ; rcx = pointer to ascii buffer - must be null terminated
     ; returns the float in xmm0
     ConvertASCIIToFloat:
+        ; for 12.34:
+        ; start with 0
+        ; 1: multiply by 10, add 1 (1)
+        ; 2: multiply by 10, add 2 (10 + 2)
+        ; .: skip, change flag to divide
+        ; 3: divide by 10, add to xmm0, multiply xmm3 by 10
+        ; 4: divide by 100, add to xmm0
+
+        ; skip the dot
         mov r8, 0 ; nth digit
         xorpd xmm0, xmm0 ; value so far
         mov rdx, 10
-        cvtsi2sd xmm2, rdx
+        cvtsi2sd xmm2, rdx ; 10.0
+        cvtsi2sd xmm3, rdx ; 10.0 (division amount)
+        mov rax, 0 ; before dot mode, 1 = after dot mode
 
-        .loop:
+        .before_dot:
             movzx rdx, byte [rcx + r8]
             cmp rdx, 0
             jz .end
+
+            inc r8
+            cmp rdx, 46
+            jz .after_dot
+            dec r8
 
             ; convert ascii to digit
             sub rdx, 48
@@ -977,7 +993,21 @@ section .text
             addsd xmm0, xmm1
 
             inc r8
-            jmp .loop
+            jmp .before_dot
+        
+        .after_dot:
+            movzx rdx, byte [rcx + r8]
+            cmp rdx, 0
+            jz .end
+
+            sub rdx, 48
+            cvtsi2sd xmm1, rdx
+            divsd xmm1, xmm3
+            mulsd xmm3, xmm2
+
+            addsd xmm0, xmm1
+            inc r8
+            jmp .after_dot
         
         .end:
             ret
