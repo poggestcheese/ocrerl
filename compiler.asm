@@ -141,11 +141,13 @@ section .text
         push rdi
         push rbx
         push rbp
+        push r12
         mov rbp, rcx
         mov rsi, rdx
         mov rdi, r8
         mov rbx, r9
-        sub rsp, 40
+        mov r12, qword [rsp + 32]
+        sub rsp, 48
 
         call IdentifyOpcode
         mov byte [rdi], rax
@@ -167,11 +169,30 @@ section .text
 
         .fetch_from_ASTData:
             ; begin building a symbol table
+            ; fetch the value from ast_data
+            ; then search symbol table
+            ; use the rax as operand
+            mov rcx, rsi
+            call FetchFromASTData
+
+            call SearchSymbolTable
+            mov qword [rbx], rax
 
         .end:
-            add rsp, 40
+            add rsp, 48
+            pop r12
             pop rbp
             pop rbx
             pop rdi
             pop rsi
             ret
+    
+    ; procedure - fetches something from ast_data buffer using its pointer
+    ; rcx = pointer into astdata
+    FetchFromASTData:
+        
+
+    ; function - finds the address of the corresponding symbol, otherwise adds a new entry
+    ; rcx = pointer to symbol
+    ; returns the offset in rax
+    SearchSymbolTable:
