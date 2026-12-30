@@ -10,6 +10,19 @@ struc Node
 endstruc
 
 section .data
+    NODE_STR db "[NODE_STR]", 32, 0
+    NODE_INT db "[NODE_INT]", 32, 0
+    NODE_FLO db "[NODE_FLO]", 32, 0
+    NODE_VAR db "[NODE_VAR]", 32, 0
+    NODE_ADD db "[NODE_ADD]", 32, 0
+    NODE_SUB db "[NODE_SUB]", 32, 0
+    NODE_MUL db "[NODE_MUL]", 32, 0
+    NODE_DIV db "[NODE_DIV]", 32, 0
+    NODE_QUO db "[NODE_QUO]", 32, 0
+    NODE_MOD db "[NODE_MOD]", 32, 0
+    NODE_EXP db "[NODE_EXP]", 32, 0
+    NODE_CALL db "[NODE_CALL]", 32, 0
+
     STACK_PUSH equ 0x00
     STACK_POP equ 0x01
     STACK_ADD equ 0x02
@@ -104,11 +117,37 @@ section .text
     ; returns opcode in rax
     IdentifyOpcode:
 
+
     ; function - determines whether specific opcode requires an operand
     ; rcx = opcode
     ; returns 0 if not, 1 if it should in rax
-    IdentifyOpcode:
+    CheckOperand:
+
 
     ; function - builds opcode and operand from a node type and value
+    ; rcx = node type
+    ; rdx = node value
+    ; r8 = pointer to buffer to write opcode to
+    ; r9 = pointer to buffer to write operand to
     ; returns size of operand in rax (0 or 8)
     BuildBytecode:
+        push rsi
+        push rdi
+        push rbx
+        mov rsi, rdx
+        mov rdi, r8
+        mov rbx, r9
+        sub rsp, 32
+
+        call IdentifyOpcode
+        mov byte [opcode], rax
+
+        mov rcx, rax
+        call CheckOperand
+
+        ; node values can be pointers for NODE_VAR, NODE_STR
+
+        add rsp, 32
+        pop rbx
+        pop rdi
+        pop rsi
