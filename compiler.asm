@@ -10,28 +10,37 @@ struc Node
 endstruc
 
 section .data
-    NODE_STR db "[NODE_STR]", 32, 0
-    NODE_INT db "[NODE_INT]", 32, 0
-    NODE_FLO db "[NODE_FLO]", 32, 0
-    NODE_VAR db "[NODE_VAR]", 32, 0
-    NODE_ADD db "[NODE_ADD]", 32, 0
-    NODE_SUB db "[NODE_SUB]", 32, 0
-    NODE_MUL db "[NODE_MUL]", 32, 0
-    NODE_DIV db "[NODE_DIV]", 32, 0
-    NODE_QUO db "[NODE_QUO]", 32, 0
-    NODE_MOD db "[NODE_MOD]", 32, 0
-    NODE_EXP db "[NODE_EXP]", 32, 0
-    NODE_CALL db "[NODE_CALL]", 32, 0
+    NODE_STR equ 0x01
+    NODE_INT equ 0x02
+    NODE_FLO equ 0x03
+    NODE_VAR equ 0x04
+    NODE_ADD equ 0x05
+    NODE_SUB equ 0x06
+    NODE_MUL equ 0x07
+    NODE_DIV equ 0x08
+    NODE_QUO equ 0x09
+    NODE_MOD equ 0x0A
+    NODE_EXP equ 0x0B
+    NODE_CALL equ 0x0C
 
-    STACK_PUSH equ 0x00
-    STACK_POP equ 0x01
-    STACK_ADD equ 0x02
-    STACK_SUB equ 0x03
-    STACK_MUL equ 0x04
-    STACK_QUO equ 0x05
-    STACK_DIV equ 0x06
-    STACK_MOD equ 0x07
-    STACK_HLT equ 0x08
+    PUSH_INT equ 0x00
+    PUSH_STR equ 0x01
+    PUSH_FLO equ 0x02
+    PUSH_VAR equ 0x03
+    GENERIC_POP equ 0x04
+    ADD_INT equ 0x05
+    SUB_INT equ 0x06
+    MUL_INT equ 0x07
+    QUO_INT equ 0x08
+    DIV_INT equ 0x09
+    MOD_INT equ 0x0A
+    EXP_INT equ 0x0B
+    ADD_FLO equ 0x0C
+    SUB_FLO equ 0x0D
+    MUL_FLO equ 0x0E
+    DIV_FLO equ 0x0F
+    EXP_FLO equ 0x10
+    HLT_PRGM equ 0x11
 
 section .bss
     opcode resb 1
@@ -122,11 +131,24 @@ section .text
     ; returns opcode in rax
     IdentifyOpcode:
 
+        .lookup:
+            db 0xff, 
 
     ; function - determines whether specific opcode requires an operand
     ; rcx = opcode
     ; returns 0 if not, 1 if it should in rax
     CheckOperand:
+
+
+    ; procedure - fetches something from ast_data buffer using its pointer
+    ; rcx = pointer into astdata
+    FetchFromASTData:
+        
+
+    ; function - finds the address of the corresponding symbol, otherwise adds a new entry
+    ; rcx = pointer to symbol
+    ; returns the offset in rax
+    SearchSymbolTable:
 
 
     ; function - builds opcode and operand from a node type and value
@@ -186,13 +208,3 @@ section .text
             pop rdi
             pop rsi
             ret
-    
-    ; procedure - fetches something from ast_data buffer using its pointer
-    ; rcx = pointer into astdata
-    FetchFromASTData:
-        
-
-    ; function - finds the address of the corresponding symbol, otherwise adds a new entry
-    ; rcx = pointer to symbol
-    ; returns the offset in rax
-    SearchSymbolTable:
