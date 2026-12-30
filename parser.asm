@@ -324,6 +324,7 @@ section .text
             ; if 1 is passed, allow any
             ; if 2 is passed, only allow 2 and 3
             ; if 3 is passed, only allow 3
+            ; if 4 is passed, allow nothing
             .priorityChecks:
                 cmp r14, 3
                 jz .thirdPriority
@@ -334,8 +335,20 @@ section .text
                 jmp .epilogue
 
                 .secondPriority:
+                    cmp rax, NODE_MUL
+                    jz .endPriorityChecks
+                    cmp rax, NODE_DIV
+                    jz .endPriorityChecks
+                    cmp rax, NODE_QUO
+                    jz .endPriorityChecks
+                    cmp rax, NODE_MOD
+                    jz .endPriorityChecks
+                    jmp .epilogue
                 
                 .thirdPriority:
+                    cmp rax, NODE_EXP
+                    jz .endPriorityChecks
+                    jmp .epilogue
 
             .endPriorityChecks:
                 mov r13, rax
@@ -355,7 +368,9 @@ section .text
             mov rcx, rbx
             mov rdx, rbp
             mov r8, rdi
-            call ParseSingle
+            mov r9, r14
+            inc r9
+            call ParseMaths
 
             cmp rax, 0
             jle .epilogue
