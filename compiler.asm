@@ -68,7 +68,7 @@ section .text
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
-        mov r12, [rsp + 32]
+        mov r12, [rsp + 40]
         sub rsp, 48
 
         .left_child:
@@ -80,6 +80,7 @@ section .text
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
+            mov qword [rsp + 32], r12
             call Compile
             jmp .right_child
 
@@ -91,6 +92,7 @@ section .text
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
+            mov qword [rsp + 32], r12
             call Compile
             jmp .generateBytecode
         
@@ -111,13 +113,13 @@ section .text
 
             mov rcx, rbp
             mov rdx, rdi
-            mov r8b, [opcode]
+            mov r8b, byte [opcode]
             mov r9b, 1
             call AppendToBuffer
 
             mov rcx, rbp
             mov rdx, rdi
-            mov r8b, [operand]
+            mov r8, [operand]
             mov r9b, bl
             call AppendToBuffer
 
@@ -135,7 +137,7 @@ section .text
     IdentifyOpcode:
         lea rax, [.lookup]
         add rax, rcx
-        mov rax, [rax]
+        movzx rax, byte [rax]
         ret
         .lookup:
             db 0xff, PUSH_STR, PUSH_INT, PUSH_FLO, PUSH_VAR, ADD_INT, SUB_INT, MUL_INT, DIV_INT, QUO_INT, MOD_INT, EXP_INT, CALL_FUNC
@@ -147,10 +149,8 @@ section .text
         mov rax, 1
 
         cmp rcx, GENERIC_POP
-        jbe .end
+        jb .end
         cmp rcx, CALL_FUNC
-        jz .end
-        cmp rcx, HLT_PRGM
         jz .end
 
         mov rax, 0
