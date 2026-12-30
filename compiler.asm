@@ -99,7 +99,7 @@ section .text
             ; first find the opcode appropriate for the node type
             ; then depending on the node type, load the node value as operand
             ; then append to bytecode buffer
-            mov rcx, [rbx + Node.type]
+            mov rcx, [rbx + Node.opcode]
             mov rdx, [rbx + Node.value]
             lea r8, [opcode]
             lea r9, [operand]
@@ -107,18 +107,18 @@ section .text
             mov qword [rsp + 40], rsi
             call BuildBytecode
 
-            mov rbx, rax
+            mov bl, al
 
-            lea rcx, [bytecode]
-            lea rdx, [bytecode_nextFree]
+            mov rcx, rbp
+            mov rdx, rdi
             mov r8b, [opcode]
             mov r9b, 1
             call AppendToBuffer
 
-            lea rcx, [bytecode]
-            lea rdx, [bytecode_nextFree]
+            mov rcx, rbp
+            mov rdx, rdi
             mov r8b, [operand]
-            mov r9b, rbx
+            mov r9b, bl
             call AppendToBuffer
 
         add rsp, 48
@@ -210,7 +210,11 @@ section .text
     ; rdx = pointer to start of symbol table
     ; returns the offset in rax
     SearchSymbolTable:
-
+        .loop:
+            ; to do
+        
+        .end:
+            ret
 
     ; function - builds opcode and operand from a node type and value
     ; rcx = node type
@@ -238,7 +242,7 @@ section .text
         sub rsp, 56
 
         call IdentifyOpcode
-        mov byte [rdi], rax
+        mov byte [rdi], al
 
         mov rcx, rax
         call CheckOperand

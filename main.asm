@@ -880,7 +880,7 @@ section .text
             cmp rbx, rax
             jz .end
 
-            mov rcx, byte [rbx]
+            movzx rcx, byte [rbx]
             call ConvertIntegerToASCII
             
             lea rcx, [ascii_string]
