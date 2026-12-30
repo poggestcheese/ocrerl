@@ -703,6 +703,14 @@ section .text
         
         .print:
             call Print
+            
+            lea rcx, [ast]
+            add rcx, rbx
+            add rcx, Node.value
+            call ConvertIntegerToASCII
+            
+            lea rcx, [ascii_string]
+            call Print
             add rbx, Node_size
             jmp .loop
 
