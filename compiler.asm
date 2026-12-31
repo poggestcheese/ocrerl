@@ -69,23 +69,29 @@ section .text
     ; [rsp + 64] = pointer to strings buffer ;
     ; [rsp + 72] = pointer to strings nextfree ;
     Compile:
-        mov r10, [rsp + 40]
-        mov r11, [rsp + 48]
-
         push rbx ; pointing to current node
         push rbp ; pointing to the start of bytecode buffer
         push rsi ; pointing to the start of ast_data buffer
         push rdi ; pointing to bytecode_nextFree
         push r12 ; pointing to symbol table
         push r13 ; pointing to start of ast buffer
+        push r14 ; pointing to start of variable names buffer
+        push r15 ; pointing to variable_names_nextFree
 
         mov rbx, rcx ; on the third call, rbx is being corrupted somehow
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
-        mov r12, r10
-        mov r13, r11
-        sub rsp, 56
+        mov r12, [rsp + 32 + 64]
+        mov r13, [rsp + 40 + 64]
+        mov r14, [rsp + 48 + 64]
+        mov r15, [rsp + 56 + 64]
+
+        mov rax, qword [rsp + 64 + 64]
+        mov qword [rsp + 32], rax
+        mov rax, qword [rsp + 64 + 72]
+        mov qword [rsp + 40], rax
+        sub rsp, 88
 
         .left_child:
             ; check if current node has children
@@ -99,6 +105,12 @@ section .text
             mov r9, rdi
             mov qword [rsp + 32], r12
             mov qword [rsp + 40], r13
+            mov qword [rsp + 48], r14
+            mov qword [rsp + 56], r15
+            mov rax, qword [rsp + 32 + 88]
+            mov qword [rsp + 64], rax
+            mov rax, qword [rsp + 40 + 88]
+            mov qword [rsp + 72], rax
             call Compile
             jmp .right_child
 
@@ -113,6 +125,12 @@ section .text
             mov r9, rdi
             mov qword [rsp + 32], r12
             mov qword [rsp + 40], r13
+            mov qword [rsp + 48], r14
+            mov qword [rsp + 56], r15
+            mov rax, qword [rsp + 32 + 88]
+            mov qword [rsp + 64], rax
+            mov rax, qword [rsp + 40 + 88]
+            mov qword [rsp + 72], rax
             call Compile
             jmp .generateBytecode
         
@@ -143,7 +161,9 @@ section .text
             mov r9b, bl
             call AppendToBuffer
 
-        add rsp, 56
+        add rsp, 88
+        pop r15
+        pop r14
         pop r13
         pop r12
         pop rdi
