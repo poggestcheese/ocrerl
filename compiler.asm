@@ -87,12 +87,12 @@ section .text
         mov r13, [rsp + 40 + 64 + 8]
         mov r14, [rsp + 48 + 64 + 8]
         mov r15, [rsp + 56 + 64 + 8]
-        sub rsp, 88
+        sub rsp, 104
 
         mov rax, qword [rsp + 64 + 64 + 8 + 88]
-        mov qword [rsp + 32 + 88], rax
+        mov qword [rsp + 80], rax ; strings buffer
         mov rax, qword [rsp + 72 + 64 + 8 + 88]
-        mov qword [rsp + 40 + 88], rax
+        mov qword [rsp + 88], rax ; strings nextfree
 
         .left_child:
             ; check if current node has children
@@ -108,9 +108,9 @@ section .text
             mov qword [rsp + 40], r13
             mov qword [rsp + 48], r14
             mov qword [rsp + 56], r15
-            mov rax, qword [rsp + 32 + 88]
+            mov rax, qword [rsp + 80]
             mov qword [rsp + 64], rax
-            mov rax, qword [rsp + 40 + 88]
+            mov rax, qword [rsp + 88]
             mov qword [rsp + 72], rax
             call Compile
             jmp .right_child
@@ -128,9 +128,9 @@ section .text
             mov qword [rsp + 40], r13
             mov qword [rsp + 48], r14
             mov qword [rsp + 56], r15
-            mov rax, qword [rsp + 32 + 88]
+            mov rax, qword [rsp + 80]
             mov qword [rsp + 64], rax
-            mov rax, qword [rsp + 40 + 88]
+            mov rax, qword [rsp + 88]
             mov qword [rsp + 72], rax
             call Compile
             jmp .generateBytecode
@@ -148,9 +148,9 @@ section .text
             mov qword [rsp + 40], rsi
             mov qword [rsp + 48], r14
             mov qword [rsp + 56], r15
-            mov rax, qword [rsp + 32 + 88]
+            mov rax, qword [rsp + 80]
             mov qword [rsp + 64], rax
-            mov rax, qword [rsp + 40 + 88]
+            mov rax, qword [rsp + 88]
             mov qword [rsp + 72], rax
             call BuildBytecode
 
@@ -168,7 +168,7 @@ section .text
             mov r9b, bl
             call AppendToBuffer
 
-        add rsp, 88
+        add rsp, 104
         pop r15
         pop r14
         pop r13
