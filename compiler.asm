@@ -55,6 +55,7 @@ section .bss
     operand resq 1
     data resb 4096
     data_nextFree resq 1
+
 ;   0         32        64        96          128       160
 ; [[0,0,0, 0],[2,1,0,0],[2,2,0,0],[5,0,32,64],[2,3,0,0],[5,0,96,128]]
 
@@ -262,9 +263,39 @@ section .text
     ; r8 = pointer to variable_names buffer
     ; r9 = pointer to variable_names_nextFree
     ; [rsp + 32] = length of variable name
-    ; returns the offset in rax
+    ; returns the id in rax
     FetchVariableID:
+        mov r10, qword [rsp + 32]
+        sub rdx, Symbol_size
+        ; rdx = pointer to current symbol
         .linear_search:
+            ; end loop when end of symbol table reached
+            add rdx, Symbol_size
+            movzx rax, byte [rdx + Symbol.length]
+            cmp rax, r10
+            jnz .linear_search
+            cmp rax, 0
+            jz .createRecord
+
+            mov rax, qword [rdx + Symbol.name] ; rax contains a pointer to the variable name relative to variable_names
+            add rax, r8 ; start of the variable name
+
+            mov r11, 0
+            .compare_var:
+                cmp r11, r10
+                ja .fetchID
+
+                cmp byte [rax + r11], byte [rcx + r11]
+                jnz .linear_search
+
+                inc r11
+                jmp .compare_var
+            
+        .fetchID:
+            mov rax, qword [rdx + Symbol.id]
+            jmp .end
+
+        .createRecord:
             
         
         .end:
