@@ -53,24 +53,28 @@ section .text
     global BuildBytecode
 
     ; procedure - spits out bytecode from an ast
-    ; rcx = pointer to ast buffer (or node to visit)
+    ; rcx = pointer to node to visit
     ; rdx = pointer to ast_data
     ; r8 = pointer to bytecode buffer
     ; r9 = pointer to bytecode_nextFree
     ; [rsp + 32] = pointer to symbol table
+    ; [rsp + 40] = pointer to start of ast
     Compile:
+        mov r12, [rsp + 40]
+        mov r13, [rsp + 48]
+        
         push rbx ; pointing to current node
         push rbp ; pointing to the start of bytecode buffer
         push rsi ; pointing to the start of ast_data buffer
         push rdi ; pointing to bytecode_nextFree
         push r12 ; pointing to symbol table
+        push r13 ; pointing to start of ast buffer
 
         mov rbx, rcx
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
-        mov r12, [rsp + 40]
-        sub rsp, 48
+        sub rsp, 56
 
         .left_child:
             ; check if current node has children
@@ -78,7 +82,8 @@ section .text
             cmp rcx, 0
             jz .right_child
 
-            mov rcx, [rbx + Node.left]
+            mov rcx, [rbx + Node.left] ; put in pointer to the node
+            add rcx, r13
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
@@ -92,6 +97,7 @@ section .text
             jz .generateBytecode
 
             mov rcx, [rbx + Node.right]
+            add rcx, r13
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
@@ -126,7 +132,7 @@ section .text
             mov r9b, bl
             call AppendToBuffer
 
-        add rsp, 48
+        add rsp, 56
         pop r12
         pop rdi
         pop rsi

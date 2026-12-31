@@ -122,7 +122,7 @@ section .text
     global PrintBytecode
 
     main:
-        sub rsp, 40
+        sub rsp, 56
 
         mov ecx, -11
         call GetStdHandle
@@ -162,6 +162,8 @@ section .text
         lea r9, [bytecode_nextFree]
         lea rax, [symbol_table]
         mov qword [rsp + 32], rax
+        lea rax, [ast]
+        mov qword [rsp + 40], rax
         call Compile
 
         mov rcx, rax
@@ -180,7 +182,7 @@ section .text
         call PrintBytecode
 
         call ExitProcess
-        add rsp, 40
+        add rsp, 56
         ret
 
     ; function - finds the length of a null-terminated buffer
