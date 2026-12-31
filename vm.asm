@@ -103,12 +103,17 @@ section .text
     ; rcx = pointer to the start of the strings buffer
     PushStr:
         ; tbd: consume opcode, fetch string pointer from operand, turn that into an absolute pointer, put it in the stack
-        inc qword [instuction_pointer] ; consume opcode
+        inc qword [instuction_pointer]
         add qword [stack_pointer], 8
 
         mov rax, qword [instruction_pointer]
         add qword, [instruction_pointer], 8
+        mov rax, [rax]
 
+        add rax, rcx
+        
+        mov rcx, qword [stack_pointer]
+        mov qword [rcx], rax
         ret
                 
     PushFlo:
