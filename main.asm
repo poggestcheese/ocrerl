@@ -905,7 +905,7 @@ section .text
             lea rcx, [bytecode]
             add rax, rcx
             cmp rbx, rax
-            jz .end
+            jae .end
 
             movzx rcx, byte [rbx]
             lea rax, [.lookup_opcode]
@@ -914,7 +914,7 @@ section .text
 
             movzx rcx, byte [rbx]
             lea rax, [.lookup_operand]
-            mov rcx, [rax + rcx]
+            movzx rcx, byte [rax + rcx]
 
             inc rbx
 

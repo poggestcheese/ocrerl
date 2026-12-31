@@ -50,6 +50,7 @@ section .bss
 
 section .text
     global Compile
+    global BuildBytecode
 
     ; procedure - spits out bytecode from an ast
     ; rcx = pointer to ast buffer (or node to visit)
@@ -77,7 +78,7 @@ section .text
             cmp rcx, 0
             jz .right_child
 
-            lea rcx, [rbx + Node.left]
+            mov rcx, [rbx + Node.left]
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
@@ -90,7 +91,7 @@ section .text
             cmp rcx, 0
             jz .generateBytecode
 
-            lea rcx, [rbx + Node.right]
+            mov rcx, [rbx + Node.right]
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
