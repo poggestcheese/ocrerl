@@ -283,7 +283,7 @@ section .text
             mov r11, 0
             .compare_var:
                 cmp r11, r10
-                ja .fetchID
+                jae .fetchID
 
                 cmp byte [rax + r11], byte [rcx + r11]
                 jnz .linear_search
@@ -304,7 +304,6 @@ section .text
                 jz .add_other_fields
 
                 movzx r10, byte [rcx + rax]
-                mov byte [rdx + Symbol.name + rax], r10
 
                 mov r11, [r9]
                 mov byte [r8 + r11], r10
@@ -317,8 +316,8 @@ section .text
                 mov byte [rdx + Symbol.length], rax
                 add qword [r9], rax
 
-                ; value, type, id
-                
+                ; value, type, id, name pointer
+                ; to do later
                 jmp .end
         
         .end:
