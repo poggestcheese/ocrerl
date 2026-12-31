@@ -82,14 +82,14 @@ section .text
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
-        mov r12, [rsp + 32 + 64]
-        mov r13, [rsp + 40 + 64]
-        mov r14, [rsp + 48 + 64]
-        mov r15, [rsp + 56 + 64]
+        mov r12, [rsp + 32 + 64 + 8]
+        mov r13, [rsp + 40 + 64 + 8]
+        mov r14, [rsp + 48 + 64 + 8]
+        mov r15, [rsp + 56 + 64 + 8]
 
-        mov rax, qword [rsp + 64 + 64]
+        mov rax, qword [rsp + 64 + 64 + 8]
         mov qword [rsp + 32], rax
-        mov rax, qword [rsp + 64 + 72]
+        mov rax, qword [rsp + 72 + 64 + 8]
         mov qword [rsp + 40], rax
         sub rsp, 88
 
@@ -145,6 +145,12 @@ section .text
             lea r9, [operand]
             mov qword [rsp + 32], r12
             mov qword [rsp + 40], rsi
+            mov qword [rsp + 48], r14
+            mov qword [rsp + 56], r15
+            mov rax, qword [rsp + 32 + 88]
+            mov qword [rsp + 64], rax
+            mov rax, qword [rsp + 40 + 88]
+            mov qword [rsp + 72], rax
             call BuildBytecode
 
             mov bl, al
@@ -286,13 +292,13 @@ section .text
         mov rsi, rdx
         mov rdi, r8
         mov rbx, r9
-        mov r12, qword [rsp + 32 + 64]
-        mov r13, qword [rsp + 40 + 64]
-        mov r14, qword [rsp + 48 + 64]
-        mov r15, qword [rsp + 56 + 64]
-        mov rax, qword [rsp + 64 + 64]
+        mov r12, qword [rsp + 32 + 64 + 8]
+        mov r13, qword [rsp + 40 + 64 + 8]
+        mov r14, qword [rsp + 48 + 64 + 8]
+        mov r15, qword [rsp + 56 + 64 + 8]
+        mov rax, qword [rsp + 64 + 64 + 8]
         mov qword [rsp + 32], rax
-        mov rax, qword [rsp + 72 + 64]
+        mov rax, qword [rsp + 72 + 64 + 8]
         mov qword [rsp + 40], rax
         sub rsp, 56
 
@@ -311,7 +317,7 @@ section .text
         cmp rbp, NODE_STR
         jz .fetch_from_ASTData
         
-        mov qword [r9], rsi
+        mov qword [rbx], rsi
         mov rax, 8
         jmp .end
 

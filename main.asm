@@ -129,6 +129,9 @@ section .text
     main:
         sub rsp, 88
 
+        lea rcx, [strings]
+        mov byte [rcx], 67
+
         mov ecx, -11
         call GetStdHandle
         mov qword [stdout_handle], rax
