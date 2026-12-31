@@ -27,8 +27,13 @@ section .data
     CALL_FUNC equ 0x11
     HLT_PRGM equ 0x12
 
+    integer equ 0x01
+    string equ 0x02
+    float equ 0x03
+
 section .bss
-    stack resq 4096
+    stack resb 4096
+    var_value resq 1
 
 section .text
     global Execute
@@ -65,27 +70,46 @@ section .text
                 mov rax, qword [rbx]
 
                 add rbp, 8
-                mov qword [rbp], rax
+                mov byte [rbp + Paper.type], integer
+                mov qword [rbp + Paper.value], rax
 
                 add rbx, 8
                 jmp .opcode
                 
             .push_str:
                 inc rbx
+                mov rax, qword [rbx]
 
-                jmp .operand
+                add rbp, 8
+                mov byte [rbp + Paper.type], string
+                mov qword [rbp + Paper.value], rax
+
+                add rbx, 8
+                jmp .opcode
                 
             .push_flo:
                 inc rbx
-                jmp .operand
+                mov xmm0, qword [rbx]
+
+                add rbp, 8
+                mov byte [rbp + Paper.type], float
+                movsd qword [rbp + Paper.value], xmm0
+
+                add rbx, 8
+                jmp .opcode
 
             .push_var:
+                ; look up the variable value then push that
                 inc rbx
-                jmp .operand
+                mov rax, qword [rbx] ; variable identifier
+
+                ; look up the variable value
+
+                add rbx, 8
+                jmp .opcode
 
             .generic_pop:
                 mov qword [rbp], 0
-
 
                 inc rbx
                 jmp .opcode
@@ -144,3 +168,8 @@ section .text
                 
             .hlt_prgm:
                 jmp .end
+    
+    ; procedure - fetches the value of a variable and places it in var_value
+    ; rcx = pointer to variable name
+    ; returns the data type in rax
+    FetchVariableValue:
