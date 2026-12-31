@@ -55,6 +55,7 @@ section .bss
 
 section .text
     global Compile
+    global Compile.generateBytecode
     global BuildBytecode
 
     ; procedure - spits out bytecode from an ast
@@ -86,12 +87,12 @@ section .text
         mov r13, [rsp + 40 + 64 + 8]
         mov r14, [rsp + 48 + 64 + 8]
         mov r15, [rsp + 56 + 64 + 8]
-
-        mov rax, qword [rsp + 64 + 64 + 8]
-        mov qword [rsp + 32], rax
-        mov rax, qword [rsp + 72 + 64 + 8]
-        mov qword [rsp + 40], rax
         sub rsp, 88
+
+        mov rax, qword [rsp + 64 + 64 + 8 + 88]
+        mov qword [rsp + 32 + 88], rax
+        mov rax, qword [rsp + 72 + 64 + 8 + 88]
+        mov qword [rsp + 40 + 88], rax
 
         .left_child:
             ; check if current node has children
@@ -279,6 +280,7 @@ section .text
     ; [rsp + 64] = pointer to start of strings buffer
     ; [rsp + 72] = pointer to strings_nextfree
     ; returns size of operand in rax (0 or 8)
+    ; bytecode buffer not being populated?
     BuildBytecode:
         push rsi
         push rdi
@@ -296,12 +298,13 @@ section .text
         mov r13, qword [rsp + 40 + 64 + 8]
         mov r14, qword [rsp + 48 + 64 + 8]
         mov r15, qword [rsp + 56 + 64 + 8]
-        mov rax, qword [rsp + 64 + 64 + 8]
-        mov qword [rsp + 32], rax
-        mov rax, qword [rsp + 72 + 64 + 8]
-        mov qword [rsp + 40], rax
         sub rsp, 56
+        mov rax, qword [rsp + 64 + 64 + 8 + 56]
+        mov qword [rsp + 32], rax
+        mov rax, qword [rsp + 72 + 64 + 8 + 56]
+        mov qword [rsp + 40], rax
 
+        mov rcx, rbp
         call IdentifyOpcode
         mov byte [rdi], al
 
@@ -338,10 +341,6 @@ section .text
             mov rdx, r12
             mov r8, r14
             mov r9, r15
-            mov rax, [rsp + 32 + 56]
-            mov qword [rsp + 32], rax
-            mov rax, [rsp + 40 + 56]
-            mov qword [rsp + 40], rax
             call SearchSymbolTable
             mov qword [rbx], rax
 
