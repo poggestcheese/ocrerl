@@ -179,6 +179,17 @@ section .text
         ; tbd: consume opcode, fetch top item, fetch second item, subtract them, push result onto stack
         inc qword [instuction_pointer]
 
+        mov rax, qword [stack_pointer]
+        mov rax, [rax] ; top item
+
+        sub qword [stack_pointer], Paper_size
+        mov rcx, qword [stack_pointer]
+        mov rcx, [rcx] ; second item
+
+        sub rax, rcx
+
+        mov rcx, qword [stack_pointer]
+        mov qword [rcx], rax
         ret
                 
     MulInt:
