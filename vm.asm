@@ -96,7 +96,8 @@ section .text
         mov rax, [rax]
 
         mov rcx, qword [stack_pointer]
-        mov qword [rcx], rax
+        mov qword [rcx + Stack.type], integer
+        mov qword [rcx + Stack.value], rax
         ret
     
     ; procedure - pushes a string to the stack
@@ -113,14 +114,22 @@ section .text
         add rax, rcx
         
         mov rcx, qword [stack_pointer]
-        mov qword [rcx], rax
+        mov qword [rcx + Stack.type], string
+        mov qword [rcx + Stack.value], rax
         ret
                 
     PushFlo:
-        ; tbd: 
+        ; tbd: consume opcode, fetch float from operand, put it in the stack
         inc qword [instuction_pointer] ; consume opcode
         add qword [stack_pointer], 8
 
+        mov rax, qword [instruction_pointer]
+        add qword [instruction_pointer], 8
+        movsd xmm0, [rax]
+
+        mov rcx, qword [stack_pointer]
+        mov qword [rcx + Stack.type], integer
+        movsd qword [rcx + Stack.value], xmm0
         ret
 
     PushVar:
