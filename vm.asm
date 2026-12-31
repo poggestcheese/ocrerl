@@ -35,6 +35,9 @@ section .bss
     stack resb 4096
     var_value resq 1
 
+    instruction_pointer resq 1
+    stack_pointer resq 1
+
 section .text
     global Execute
 
@@ -42,134 +45,114 @@ section .text
     ; rcx = pointer to start of bytecode buffer
     ; rdx = length of bytecode buffer
     Execute:
-        push rbx ; instruction pointer
-        push rbp ; stack pointer
-        push rsi ; bytecode nextFree pointer
+        push rsi ; bytecode nextFree value
+        sub rsp, 32
 
-        mov rbx, rcx
         mov rsi, rcx
         add rsi, rdx
 
-        .opcode:
-            cmp rbx, rsi
+        mov qword [instruction_pointer], rcx
+        lea rax, [stack]
+        mov qword [stack_pointer], rax
+
+        .loop:
+            cmp qword [instruction_pointer], rsi
+            jae .end
+
             ; identify opcode and branch appropriately
-            movzx rcx, byte [rbx]
+            movzx rcx, byte [instruction_pointer]
+            lea rdx, [.opcode_lookup]
+            add rdx, rcx
+            mov r11, rdx
+
+            call [r11]
+            jmp .loop
 
         .end:
+            add rsp, 32
             pop rsi
-            pop rbp ; stack pointer (top 8 bytes)
-            pop rbx ; instruction pointer
             ret
         
         .opcode_lookup:
-            dq .push_int, .push_str, .push_flo, .push_var, .generic_pop, .add_int, .sub_int, .mul_int, .quo_int, .div_int, .mod_int, .exp_int, .add_flo, .sub_flo, .mul_flo, .div_flo, .exp_flo, .call_func, .hlt_prgm
-        
-        .opcodes:
-            .push_int:
-                inc rbx
-                mov rax, qword [rbx]
-
-                add rbp, 8
-                mov byte [rbp + Paper.type], integer
-                mov qword [rbp + Paper.value], rax
-
-                add rbx, 8
-                jmp .opcode
-                
-            .push_str:
-                inc rbx
-                mov rax, qword [rbx]
-
-                add rbp, 8
-                mov byte [rbp + Paper.type], string
-                mov qword [rbp + Paper.value], rax
-
-                add rbx, 8
-                jmp .opcode
-                
-            .push_flo:
-                inc rbx
-                mov xmm0, qword [rbx]
-
-                add rbp, 8
-                mov byte [rbp + Paper.type], float
-                movsd qword [rbp + Paper.value], xmm0
-
-                add rbx, 8
-                jmp .opcode
-
-            .push_var:
-                ; look up the variable value then push that
-                inc rbx
-                mov rax, qword [rbx] ; variable identifier
-
-                ; look up the variable value
-
-                add rbx, 8
-                jmp .opcode
-
-            .generic_pop:
-                mov qword [rbp], 0
-
-                inc rbx
-                jmp .opcode
-
-            .add_int:
-                inc rbx
-                jmp .opcode
-                
-            .sub_int:
-                inc rbx
-                jmp .opcode
-                
-            .mul_int:
-                inc rbx
-                jmp .opcode
-
-            .quo_int:
-                inc rbx
-                jmp .opcode
-
-            .div_int:
-                inc rbx
-                jmp .opcode
-                
-            .mod_int:
-                inc rbx
-                jmp .opcode
-                
-            .exp_int:
-                inc rbx
-                jmp .opcode
-                
-            .add_flo:
-                inc rbx
-                jmp .opcode
-
-            .sub_flo:
-                inc rbx
-                jmp .opcode
-                
-            .mul_flo:
-                inc rbx
-                jmp .opcode
-
-            .div_flo:
-                inc rbx
-                jmp .opcode
-
-            .exp_flo:
-                inc rbx
-                jmp .opcode
-                
-            .call_func:
-                inc rbx
-                jmp .operand
-                
-            .hlt_prgm:
-                jmp .end
+            dq PushInt, PushStr, PushFlo, PushVar, GenericPop, AddInt, SubInt, MulInt, QuoInt, DivInt, ModInt, ExpInt, AddFlo, SubFlo, MulFlo, DivFlo, ExpFlo, CallFunc, Hlt
     
     ; procedure - fetches the value of a variable and places it in var_value
     ; rcx = pointer to variable name
     ; returns the data type in rax
     FetchVariableValue:
+    
+    ; procedure - pushes an integer to the stack, adjusts the pointers as necessary
+    PushInt:
+        ret
+                
+    PushStr:
+        ; tbd: 
+        ret
+                
+    PushFlo:
+        ; tbd
+        ret
+
+    PushVar:
+        ; tbd
+        ret
+
+    GenericPop:
+        ; tbd
+        ret
+
+    AddInt:
+        ; tbd
+        ret
+                
+    SubInt:
+        ; tbd
+        ret
+                
+    MulInt:
+        ; tbd
+        ret
+
+    QuoInt:
+        ; tbd
+        ret
+
+    DivInt:
+        ; tbd
+        ret
+                
+    ModInt:
+        ; tbd
+        ret
+                
+    ExpInt:
+        ; tbd
+        ret
+                
+    AddFlo:
+        ; tbd
+        ret
+
+    SubFlo:
+        ; tbd
+        ret
+                
+    MulFlo:
+        ; tbd
+        ret
+
+    DivFlo:
+        ; tbd
+        ret
+
+    ExpFlo:
+        ; tbd
+        ret
+                
+    CallFunc:
+        ; tbd
+        ret
+                
+    HltPrgm:
+        mov qword [instruction_pointer], -1
+        ret
