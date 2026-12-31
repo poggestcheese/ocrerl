@@ -9,7 +9,12 @@ struc Node
 endstruc
 
 struc Symbol
-    .name: resq 1 ; pointer to 
+    .name: resq 1 ; pointer to variable name
+    .value: resq 1 ; pointer to value, or the value itself for ints and floats
+    .type: resb 1 ; data type
+    .length: resb 1 ; length of variable name
+    .id: resq 1 ; a unique id used to identify the symbol in bytecode
+endstruc
 
 section .data
     NODE_STR equ 0x01
@@ -55,8 +60,6 @@ section .bss
 
 section .text
     global Compile
-    global Compile.generateBytecode
-    global BuildBytecode
 
     ; procedure - spits out bytecode from an ast
     ; rcx = pointer to node to visit
@@ -253,17 +256,16 @@ section .text
             pop rbx
             ret
 
-    ; function - finds the address of the corresponding symbol, otherwise adds a new entry
-    ; rcx = pointer to symbol
+    ; function - finds the symbol id of the corresponding variable, otherwise adds a new entry
+    ; rcx = pointer to variable name
     ; rdx = pointer to start of symbol table
     ; r8 = pointer to variable_names buffer
     ; r9 = pointer to variable_names_nextFree
-    ; [rsp + 32] = pointer to strings buffer
-    ; [rsp + 40] = pointer to strings_nextfree
+    ; [rsp + 32] = length of variable name
     ; returns the offset in rax
-    SearchSymbolTable:
-        .loop:
-            ; 
+    FetchVariableID:
+        .linear_search:
+            
         
         .end:
             ret
@@ -316,15 +318,15 @@ section .text
 
         ; node values can be pointers for NODE_VAR, NODE_STR
         cmp rbp, NODE_VAR
-        jz .fetch_from_ASTData
+        jz .variable
         cmp rbp, NODE_STR
-        jz .fetch_from_ASTData
+        jz .string
         
         mov qword [rbx], rsi
         mov rax, 8
         jmp .end
 
-        .fetch_from_ASTData:
+        .variable:
             ; begin building a symbol table
             ; fetch the value from ast_data
             ; then search symbol table
@@ -336,15 +338,21 @@ section .text
             call FetchFromASTData
 
             ; data now has the string or identifier name
+            ; add separate handlers for strings!
 
             lea rcx, [data]
             mov rdx, r12
             mov r8, r14
             mov r9, r15
-            call SearchSymbolTable
+            mov rax, [data_nextFree]
+            mov [rsp + 32], rax
+            call FetchVariableID
             mov qword [rbx], rax
 
             mov rax, 8
+        
+        .string:
+            ; stuff here
 
         .end:
             add rsp, 56
