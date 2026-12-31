@@ -66,6 +66,25 @@ section .data
     NODE_EXP db "[NODE_EXP]", 32, 0
     NODE_CALL db "[NODE_CALL]", 32, 0
     newline db 13, 10, 0
+    PUSH_INT db "[PUSH_INT]", 32, 0
+    PUSH_STR db "[PUSH_STR]", 32, 0
+    PUSH_FLO db "[PUSH_FLO]", 32, 0
+    PUSH_VAR db "[PUSH_VAR]", 32, 0
+    GENERIC_POP db "[GENERIC_POP]", 32, 0
+    ADD_INT db "[ADD_INT]", 32, 0
+    SUB_INT db "[SUB_INT]", 32, 0
+    MUL_INT db "[MUL_INT]", 32, 0
+    QUO_INT db "[QUO_INT]", 32, 0
+    DIV_INT db "[DIV_INT]", 32, 0
+    MOD_INT db "[MOD_INT]", 32, 0
+    EXP_INT db "[EXP_INT]", 32, 0
+    ADD_FLO db "[ADD_FLO]", 32, 0
+    SUB_FLO db "[SUB_FLO]", 32, 0
+    MUL_FLO db "[MUL_FLO]", 32, 0
+    DIV_FLO db "[DIV_FLO]", 32, 0
+    EXP_FLO db "[EXP_FLO]", 32, 0
+    CALL_FUNC db "[CALL_FUNC]", 32, 0
+    HLT_PRGM db "[HLT_PRGM]", 32, 0
 
 section .bss
     filepath resb 260
@@ -880,8 +899,8 @@ section .text
         push rbx ; pointer to current byte
         lea rbx, [bytecode]
         sub rsp, 32
-
-        .loop:
+        
+        .opcode:
             mov rax, [bytecode_nextFree]
             lea rcx, [bytecode]
             add rax, rcx
@@ -889,13 +908,36 @@ section .text
             jz .end
 
             movzx rcx, byte [rbx]
+            lea rax, [.lookup_opcode]
+            mov rcx, [rax + rcx * 8]
+            call Print
+
+            movzx rcx, byte [rbx]
+            lea rax, [.lookup_operand]
+            mov rcx, [rax + rcx]
+
+            inc rbx
+
+            cmp rcx, 1
+            jz .operand
+
+            jmp .opcode
+        
+        .operand:
+            mov rcx, qword [rbx]
             call ConvertIntegerToASCII
-            
+
             lea rcx, [ascii_string]
             call Print
 
-            inc rbx
-            jmp .loop
+            add rbx, 8
+            jmp .opcode
+        
+        .lookup_opcode:
+            dq PUSH_INT, PUSH_STR, PUSH_FLO, PUSH_VAR, GENERIC_POP, ADD_INT, SUB_INT, MUL_INT, QUO_INT, DIV_INT, MOD_INT, EXP_INT, ADD_FLO, SUB_FLO, MUL_FLO, DIV_FLO, EXP_FLO, CALL_FUNC, HLT_PRGM
+        
+        .lookup_operand:
+            db 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0
         
         .end:
             add rsp, 32
