@@ -29,7 +29,7 @@ section .data
 
     integer equ 0x01
     string equ 0x02
-    float equ 0x03
+    floaty equ 0x03
 
 section .bss
     stack resb 4096
@@ -73,13 +73,15 @@ section .text
             jmp .loop
 
         .end:
+            mov rax, qword [stack_pointer]
+            mov rax, [rax]
             add rsp, 40
             pop rdi
             pop rsi
             ret
         
         .opcode_lookup:
-            dq PushInt, PushStr, PushFlo, PushVar, GenericPop, AddInt, SubInt, MulInt, QuoInt, DivInt, ModInt, ExpInt, AddFlo, SubFlo, MulFlo, DivFlo, ExpFlo, CallFunc, Hlt
+            dq PushInt, PushStr, PushFlo, PushVar, GenericPop, AddInt, SubInt, MulInt, QuoInt, DivInt, ModInt, ExpInt, AddFlo, SubFlo, MulFlo, DivFlo, ExpFlo, CallFunc, HltPrgm
     
     ; procedure - fetches the value of a variable and places it in var_value
     ; rcx = pointer to variable name
@@ -88,7 +90,7 @@ section .text
     
     ; procedure - pushes an integer to the stack, adjusts the pointers as necessary
     PushInt:
-        inc qword [instuction_pointer] ; consume opcode
+        inc qword [instruction_pointer] ; consume opcode
         add qword [stack_pointer], Paper_size
 
         mov rax, qword [instruction_pointer]
@@ -104,11 +106,11 @@ section .text
     ; rcx = pointer to the start of the strings buffer
     PushStr:
         ; tbd: consume opcode, fetch string pointer from operand, turn that into an absolute pointer, put it in the stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
         add qword [stack_pointer], Paper_size
 
         mov rax, qword [instruction_pointer]
-        add qword, [instruction_pointer], 8
+        add qword [instruction_pointer], 8
         mov rax, [rax]
 
         add rax, rcx
@@ -120,7 +122,7 @@ section .text
                 
     PushFlo:
         ; tbd: consume opcode, fetch float from operand, put it in the stack
-        inc qword [instuction_pointer] ; consume opcode
+        inc qword [instruction_pointer] ; consume opcode
         add qword [stack_pointer], Paper_size
 
         mov rax, qword [instruction_pointer]
@@ -128,13 +130,13 @@ section .text
         movsd xmm0, [rax]
 
         mov rcx, qword [stack_pointer]
-        mov qword [rcx + Paper.type], integer
+        mov qword [rcx + Paper.type], floaty
         movsd qword [rcx + Paper.value], xmm0
         ret
 
     PushVar:
         ; tbd: consume opcode fetch variable name from operand, fetch variable value, put it in the stack with correct data type
-        inc qword [instuction_pointer] ; consume opcode
+        inc qword [instruction_pointer] ; consume opcode
         add qword [stack_pointer], Paper_size
 
         mov rax, qword [instruction_pointer]
@@ -160,7 +162,7 @@ section .text
 
     AddInt:
         ; tbd: consume opcode, fetch top item, fetch second item, add them together, push result onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
         mov rax, [rax] ; top item
@@ -177,7 +179,7 @@ section .text
                 
     SubInt:
         ; tbd: consume opcode, fetch top item, fetch second item, subtract them, push result onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
         mov rax, [rax] ; top item
@@ -194,31 +196,31 @@ section .text
                 
     MulInt:
         ; tbd: consume opcode, fetch top item, fetch second item, multiply them together, push result onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         ret
 
     QuoInt:
         ; tbd: consume opcode, fetch top item, fetch second item, divide them, push quotient onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         ret
 
     DivInt:
         ; tbd: consume opcode, fetch top item, fetch second item, cast them into floats, divide them, push result onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         ret
                 
     ModInt:
         ; tbd: consume opcode, fetch top item, fetch second item, divide them, push remainder onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         ret
                 
     ExpInt:
         ; tbd: consume opcode, fetch top item, fetch second item, multiply top item by itself for second number number of times, push result onto stack
-        inc qword [instuction_pointer]
+        inc qword [instruction_pointer]
 
         ret
                 

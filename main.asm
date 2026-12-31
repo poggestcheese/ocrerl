@@ -199,6 +199,12 @@ section .text
         mov r8, [strings]
         call Execute
 
+        mov rcx, rax
+        call ConvertIntegerToASCII
+
+        lea rcx, [ascii_string]
+        call Print
+
         call ExitProcess
         add rsp, 88
         ret

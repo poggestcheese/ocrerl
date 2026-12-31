@@ -306,14 +306,14 @@ section .text
                 movzx r10, byte [rcx + rax]
 
                 mov r11, [r9]
-                mov byte [r8 + r11], r10
+                mov byte [r8 + r11], r10b
 
                 inc rax
                 jmp .add_symbol_name
             
             .add_other_fields:
                 mov rax, [rsp + 32]
-                mov byte [rdx + Symbol.length], rax
+                mov byte [rdx + Symbol.length], al
                 add qword [r9], rax
 
                 ; value, type, id, name pointer
