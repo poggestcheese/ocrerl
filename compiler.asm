@@ -269,6 +269,7 @@ section .text
         jz .fetch_from_ASTData
         
         mov qword [r9], rsi
+        mov rax, 8
         jmp .end
 
         .fetch_from_ASTData:
@@ -286,6 +287,8 @@ section .text
             mov rdx, r12
             call SearchSymbolTable
             mov qword [rbx], rax
+
+            mov rax, 8
 
         .end:
             add rsp, 56

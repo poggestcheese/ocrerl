@@ -155,8 +155,6 @@ section .text
         lea rdx, [ast]
         add rcx, rdx
 
-        .Breakpoint:
-
         lea rdx, [ast_data]
         lea r8, [bytecode]
         lea r9, [bytecode_nextFree]
@@ -903,6 +901,9 @@ section .text
         sub rsp, 32
         
         .opcode:
+            lea rcx, [newline]
+            call Print
+            
             mov rax, [bytecode_nextFree]
             lea rcx, [bytecode]
             add rax, rcx
