@@ -126,6 +126,7 @@ section .text
     global ConvertASCIIToFloat
     global PrintBytecode
     global bytecode
+    global Print
 
     main:
         sub rsp, 88

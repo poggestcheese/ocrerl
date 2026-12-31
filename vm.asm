@@ -1,6 +1,10 @@
 default rel
-extern bytecode
-extern bytecode_nextFree
+extern Print
+
+struc Paper
+    .type: resb 1
+    .value: resq 1
+endstruc
 
 section .data
     PUSH_INT equ 0x00
@@ -41,14 +45,102 @@ section .text
         mov rsi, rcx
         add rsi, rdx
 
-        .loop:
+        .opcode:
             cmp rbx, rsi
             ; identify opcode and branch appropriately
             movzx rcx, byte [rbx]
-            jmp .loop
 
         .end:
             pop rsi
-            pop rbp ; stack pointer
+            pop rbp ; stack pointer (top 8 bytes)
             pop rbx ; instruction pointer
             ret
+        
+        .opcode_lookup:
+            dq .push_int, .push_str, .push_flo, .push_var, .generic_pop, .add_int, .sub_int, .mul_int, .quo_int, .div_int, .mod_int, .exp_int, .add_flo, .sub_flo, .mul_flo, .div_flo, .exp_flo, .call_func, .hlt_prgm
+        
+        .opcodes:
+            .push_int:
+                inc rbx
+                mov rax, qword [rbx]
+
+                add rbp, 8
+                mov qword [rbp], rax
+
+                add rbx, 8
+                jmp .opcode
+                
+            .push_str:
+                inc rbx
+
+                jmp .operand
+                
+            .push_flo:
+                inc rbx
+                jmp .operand
+
+            .push_var:
+                inc rbx
+                jmp .operand
+
+            .generic_pop:
+                mov qword [rbp], 0
+
+
+                inc rbx
+                jmp .opcode
+
+            .add_int:
+                inc rbx
+                jmp .opcode
+                
+            .sub_int:
+                inc rbx
+                jmp .opcode
+                
+            .mul_int:
+                inc rbx
+                jmp .opcode
+
+            .quo_int:
+                inc rbx
+                jmp .opcode
+
+            .div_int:
+                inc rbx
+                jmp .opcode
+                
+            .mod_int:
+                inc rbx
+                jmp .opcode
+                
+            .exp_int:
+                inc rbx
+                jmp .opcode
+                
+            .add_flo:
+                inc rbx
+                jmp .opcode
+
+            .sub_flo:
+                inc rbx
+                jmp .opcode
+                
+            .mul_flo:
+                inc rbx
+                jmp .opcode
+
+            .div_flo:
+                inc rbx
+                jmp .opcode
+
+            .exp_flo:
+                inc rbx
+                jmp .opcode
+                
+            .call_func:
+                inc rbx
+                jmp .operand
+                
+            .hlt_prgm:
+                jmp .end
