@@ -47,6 +47,8 @@ section .bss
     operand resq 1
     data resb 4096
     data_nextFree resq 1
+;   0         32        64        96          128       160
+; [[0,0,0, 0],[2,1,0,0],[2,2,0,0],[5,0,32,64],[2,3,0,0],[5,0,96,128]]
 
 section .text
     global Compile
@@ -70,7 +72,7 @@ section .text
         push r12 ; pointing to symbol table
         push r13 ; pointing to start of ast buffer
 
-        mov rbx, rcx
+        mov rbx, rcx ; on the third call, rbx is being corrupted somehow
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
@@ -80,16 +82,16 @@ section .text
 
         .left_child:
             ; check if current node has children
-            mov rcx, [rbx + Node.left]
+            mov rcx, [rbx + Node.left] ; value of current node's left (the pointer to the left node)
             cmp rcx, 0
             jz .right_child
 
-            mov rcx, [rbx + Node.left] ; put in pointer to the node
             add rcx, r13
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
             mov qword [rsp + 32], r12
+            mov qword [rsp + 40], r13
             call Compile
             jmp .right_child
 
@@ -98,12 +100,12 @@ section .text
             cmp rcx, 0
             jz .generateBytecode
 
-            mov rcx, [rbx + Node.right]
             add rcx, r13
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
             mov qword [rsp + 32], r12
+            mov qword [rsp + 40], r13
             call Compile
             jmp .generateBytecode
         
