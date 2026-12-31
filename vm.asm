@@ -44,12 +44,15 @@ section .text
     ; procedure - executes bytecode
     ; rcx = pointer to start of bytecode buffer
     ; rdx = length of bytecode buffer
+    ; r8 = pointer to start of strings bfufer
     Execute:
         push rsi ; bytecode nextFree value
-        sub rsp, 32
+        push rdi ; strings buffer pointer
+        sub rsp, 40
 
         mov rsi, rcx
         add rsi, rdx
+        mov rdi, r8
 
         mov qword [instruction_pointer], rcx
         lea rax, [stack]
@@ -65,11 +68,13 @@ section .text
             add rdx, rcx
             mov r11, rdx
 
+            mov rcx, rdi
             call [r11]
             jmp .loop
 
         .end:
-            add rsp, 32
+            add rsp, 40
+            pop rdi
             pop rsi
             ret
         
@@ -83,18 +88,41 @@ section .text
     
     ; procedure - pushes an integer to the stack, adjusts the pointers as necessary
     PushInt:
+        inc qword [instuction_pointer] ; consume opcode
+        add qword [stack_pointer], 8
+
+        mov rax, qword [instruction_pointer]
+        add qword [instruction_pointer], 8
+        mov rax, [rax]
+
+        mov rcx, qword [stack_pointer]
+        mov qword [rcx], rax
         ret
-                
+    
+    ; procedure - pushes a string to the stack
+    ; rcx = pointer to the start of the strings buffer
     PushStr:
-        ; tbd: 
+        ; tbd: consume opcode, fetch string pointer from operand, turn that into an absolute pointer, put it in the stack
+        inc qword [instuction_pointer] ; consume opcode
+        add qword [stack_pointer], 8
+
+        mov rax, qword [instruction_pointer]
+        add qword, [instruction_pointer], 8
+
         ret
                 
     PushFlo:
-        ; tbd
+        ; tbd: 
+        inc qword [instuction_pointer] ; consume opcode
+        add qword [stack_pointer], 8
+
         ret
 
     PushVar:
         ; tbd
+        inc qword [instuction_pointer] ; consume opcode
+        add qword [stack_pointer], 8
+
         ret
 
     GenericPop:

@@ -10,7 +10,7 @@ endstruc
 
 struc Symbol
     .name: resq 1 ; pointer to variable name
-    .value: resq 1 ; pointer to value, or the value itself for ints and floats
+    .value: resq 1 ; the value itself, or a pointer to it relative to the strings buffer if a string
     .type: resb 1 ; data type
     .length: resb 1 ; length of variable name
     .id: resq 1 ; a unique id used to identify the symbol in bytecode
@@ -297,7 +297,7 @@ section .text
 
         .createRecord:
             ; add to the symbol table
-            ; add variable name to buffer
+            ; add variable name to variables buffer
             mov rax, 0
             .add_symbol_name:
                 cmp rax, [rsp + 40]
@@ -406,6 +406,7 @@ section .text
         
         .string:
             ; stuff here
+            ; put the string in a strings buffer, and store the as pointer relative to the start of the buffer
 
         .end:
             add rsp, 56

@@ -194,6 +194,11 @@ section .text
 
         call PrintBytecode
 
+        lea rcx, [bytecode]
+        mov rdx, [bytecode_nextFree]
+        mov r8, [strings]
+        call Execute
+
         call ExitProcess
         add rsp, 88
         ret
