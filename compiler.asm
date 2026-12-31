@@ -258,14 +258,14 @@ section .text
             ret
 
     ; function - finds the symbol id of the corresponding variable, otherwise adds a new entry
-    ; rcx = pointer to variable name
+    ; rcx = pointer to variable name (null terminated)
     ; rdx = pointer to start of symbol table
     ; r8 = pointer to variable_names buffer
     ; r9 = pointer to variable_names_nextFree
     ; [rsp + 32] = length of variable name
     ; returns the id in rax
     FetchVariableID:
-        mov r10, qword [rsp + 32]
+        mov r10, qword [rsp + 40]
         sub rdx, Symbol_size
         ; rdx = pointer to current symbol
         .linear_search:
@@ -296,7 +296,30 @@ section .text
             jmp .end
 
         .createRecord:
+            ; add to the symbol table
+            ; add variable name to buffer
+            mov rax, 0
+            .add_symbol_name:
+                cmp rax, [rsp + 40]
+                jz .add_other_fields
+
+                movzx r10, byte [rcx + rax]
+                mov byte [rdx + Symbol.name + rax], r10
+
+                mov r11, [r9]
+                mov byte [r8 + r11], r10
+
+                inc rax
+                jmp .add_symbol_name
             
+            .add_other_fields:
+                mov rax, [rsp + 32]
+                mov byte [rdx + Symbol.length], rax
+                add qword [r9], rax
+
+                ; value, type, id
+                
+                jmp .end
         
         .end:
             ret
