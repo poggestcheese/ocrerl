@@ -152,7 +152,10 @@ section .text
         ret
 
     GenericPop:
-        ; tbd
+        inc qword [instruction_pointer]
+        mov rax, qword [stack_pointer]
+        mov qword [rax], 0
+        sub qword [stack_pointer], 8
         ret
 
     AddInt:
