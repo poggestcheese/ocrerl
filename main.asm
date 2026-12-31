@@ -1,4 +1,5 @@
 ; future: define everything here and pass pointers
+; remove fixed limits, make memory dynamically allocated
 
 ; error codes:
 ; -1 = invalid path
@@ -103,6 +104,10 @@ section .bss
     bytecode resb 4096
     bytecode_nextFree resq 1
     symbol_table resb 4096
+    variable_names resb 4096
+    variable_names_nextFree resq 1
+    strings resb 4096
+    strings_nextFree resq 1
 
 section .text
     global main
@@ -122,7 +127,7 @@ section .text
     global PrintBytecode
 
     main:
-        sub rsp, 56
+        sub rsp, 88
 
         mov ecx, -11
         call GetStdHandle
@@ -162,6 +167,14 @@ section .text
         mov qword [rsp + 32], rax
         lea rax, [ast]
         mov qword [rsp + 40], rax
+        lea rax, [variable_names]
+        mov qword [rsp + 48], rax
+        lea rax, [variable_names_nextFree]
+        mov qword [rsp + 56], rax
+        lea rax, [strings]
+        mov qword [rsp + 64], rax
+        lea rax, [strings_nextFree]
+        mov qword [rsp + 72], rax
         call Compile
 
         mov rcx, rax
@@ -180,7 +193,7 @@ section .text
         call PrintBytecode
 
         call ExitProcess
-        add rsp, 56
+        add rsp, 88
         ret
 
     ; function - finds the length of a null-terminated buffer
@@ -903,7 +916,7 @@ section .text
         .opcode:
             lea rcx, [newline]
             call Print
-            
+
             mov rax, [bytecode_nextFree]
             lea rcx, [bytecode]
             add rax, rcx

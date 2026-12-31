@@ -8,6 +8,9 @@ struc Node
     .right: resq 1 ; pointer to right child node
 endstruc
 
+struc Symbol
+    .name: resq 1 ; pointer to 
+
 section .data
     NODE_STR equ 0x01
     NODE_INT equ 0x02
@@ -61,6 +64,10 @@ section .text
     ; r9 = pointer to bytecode_nextFree
     ; [rsp + 32] = pointer to symbol table
     ; [rsp + 40] = pointer to start of ast
+    ; [rsp + 48] = pointer to variable names buffer ;
+    ; [rsp + 56] = pointer to variable names nextfree ;
+    ; [rsp + 64] = pointer to strings buffer ;
+    ; [rsp + 72] = pointer to strings nextfree ;
     Compile:
         mov r10, [rsp + 40]
         mov r11, [rsp + 48]
@@ -225,7 +232,7 @@ section .text
     ; returns the offset in rax
     SearchSymbolTable:
         .loop:
-            ; to do
+            ; 
         
         .end:
             ret
@@ -284,6 +291,8 @@ section .text
             lea r8, [data]
             lea r9, [data_nextFree]
             call FetchFromASTData
+
+            ; data now has the string or identifier name
 
             lea rcx, [data]
             mov rdx, r12
