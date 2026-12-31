@@ -249,6 +249,10 @@ section .text
     ; function - finds the address of the corresponding symbol, otherwise adds a new entry
     ; rcx = pointer to symbol
     ; rdx = pointer to start of symbol table
+    ; r8 = pointer to variable_names buffer
+    ; r9 = pointer to variable_names_nextFree
+    ; [rsp + 32] = pointer to strings buffer
+    ; [rsp + 40] = pointer to strings_nextfree
     ; returns the offset in rax
     SearchSymbolTable:
         .loop:
@@ -264,22 +268,32 @@ section .text
     ; r9 = pointer to buffer to write operand to
     ; [rsp + 32] = pointer to symbol table
     ; [rsp + 40] = pointer to start of ast_data
+    ; [rsp + 48] = pointer to start of variable_names
+    ; [rsp + 56] = pointer to variable_names_nextFree
+    ; [rsp + 64] = pointer to start of strings buffer
+    ; [rsp + 72] = pointer to strings_nextfree
     ; returns size of operand in rax (0 or 8)
     BuildBytecode:
-        mov r10, qword [rsp + 40]
-        mov r11, qword [rsp + 48]
         push rsi
         push rdi
         push rbx
         push rbp
         push r12
         push r13
+        push r14
+        push r15
         mov rbp, rcx
         mov rsi, rdx
         mov rdi, r8
         mov rbx, r9
-        mov r12, r10
-        mov r13, r11
+        mov r12, qword [rsp + 32 + 64]
+        mov r13, qword [rsp + 40 + 64]
+        mov r14, qword [rsp + 48 + 64]
+        mov r15, qword [rsp + 56 + 64]
+        mov rax, qword [rsp + 64 + 64]
+        mov qword [rsp + 32], rax
+        mov rax, qword [rsp + 72 + 64]
+        mov qword [rsp + 40], rax
         sub rsp, 56
 
         call IdentifyOpcode
@@ -316,6 +330,12 @@ section .text
 
             lea rcx, [data]
             mov rdx, r12
+            mov r8, r14
+            mov r9, r15
+            mov rax, [rsp + 32 + 56]
+            mov qword [rsp + 32], rax
+            mov rax, [rsp + 40 + 56]
+            mov qword [rsp + 40], rax
             call SearchSymbolTable
             mov qword [rbx], rax
 
@@ -323,6 +343,8 @@ section .text
 
         .end:
             add rsp, 56
+            pop r15
+            pop r14
             pop r13
             pop r12
             pop rbp
