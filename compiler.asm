@@ -60,9 +60,9 @@ section .text
     ; [rsp + 32] = pointer to symbol table
     ; [rsp + 40] = pointer to start of ast
     Compile:
-        mov r12, [rsp + 40]
-        mov r13, [rsp + 48]
-        
+        mov r10, [rsp + 40]
+        mov r11, [rsp + 48]
+
         push rbx ; pointing to current node
         push rbp ; pointing to the start of bytecode buffer
         push rsi ; pointing to the start of ast_data buffer
@@ -74,6 +74,8 @@ section .text
         mov rbp, r8
         mov rsi, rdx
         mov rdi, r9
+        mov r12, r10
+        mov r13, r11
         sub rsp, 56
 
         .left_child:
@@ -133,6 +135,7 @@ section .text
             call AppendToBuffer
 
         add rsp, 56
+        pop r13
         pop r12
         pop rdi
         pop rsi
