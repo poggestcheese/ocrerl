@@ -133,10 +133,22 @@ section .text
         ret
 
     PushVar:
-        ; tbd
+        ; tbd: consume opcode fetch variable name from operand, fetch variable value, put it in the stack with correct data type
         inc qword [instuction_pointer] ; consume opcode
         add qword [stack_pointer], 8
 
+        mov rax, qword [instruction_pointer]
+        add qword [instruction_pointer], 8
+        mov rax, [rax] ; variable name
+
+        mov rcx, rax
+        call FetchVariableValue
+        ; rax = data type, memory = value
+
+        mov rcx, qword [stack_pointer]
+        mov rdx, [var_value]
+        mov qword [rcx + Stack.type], rax
+        mov qword [rcx + Stack.value], rdx
         ret
 
     GenericPop:
