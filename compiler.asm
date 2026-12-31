@@ -77,6 +77,7 @@ section .text
             cmp rcx, 0
             jz .right_child
 
+            lea rcx, [rbx + Node.left]
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi
@@ -89,6 +90,7 @@ section .text
             cmp rcx, 0
             jz .generateBytecode
 
+            lea rcx, [rbx + Node.right]
             mov rdx, rsi
             mov r8, rbp
             mov r9, rdi

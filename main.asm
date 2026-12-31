@@ -87,7 +87,7 @@ section .bss
 
 section .text
     global main
-    global Breakpoint
+    global main.Breakpoint
     global AppendToBuffer
     global ClearBuffer
     global tokens
@@ -136,7 +136,8 @@ section .text
         lea rdx, [ast]
         add rcx, rdx
 
-        lea rcx, [ast]
+        .Breakpoint:
+
         lea rdx, [ast_data]
         lea r8, [bytecode]
         lea r9, [bytecode_nextFree]
