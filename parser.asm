@@ -60,6 +60,7 @@ section .bss
 
 section .text
     global ParseTokens
+    global CheckOperator
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -883,12 +884,12 @@ section .text
         .identifier:
             ; check for DIV MOD EXP
             mov rax, 0
-            mov r9, [rdx + Token.length]
+            movzx r9, dword [rdx + Token.length]
             cmp r9, 3
             jnz .epilogue
 
             mov r8, rcx
-            mov rcx, [rdx + Token.pointer]
+            mov rcx, qword [rdx + Token.pointer]
             mov edx, 3
             call ReadTokenValue
 
