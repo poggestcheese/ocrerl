@@ -211,6 +211,22 @@ section .text
         ; tbd: consume opcode, fetch top item, fetch second item, multiply them together, push result onto stack
         inc qword [instruction_pointer]
 
+        mov rax, qword [stack_pointer]
+        mov rax, [rax + Paper.value] ; top item
+
+        mov rcx, qword [stack_pointer]
+        mov byte [rcx + Paper.type], 0
+        mov qword [rcx + Paper.value], 0
+
+        sub qword [stack_pointer], Paper_size
+        mov rcx, qword [stack_pointer]
+        mov rcx, [rcx + Paper.value] ; second item
+
+        mul rcx
+
+        mov rcx, qword [stack_pointer]
+        mov qword [rcx + Paper.type], integer
+        mov qword [rcx + Paper.value], rax
         ret
 
     QuoInt:
