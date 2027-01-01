@@ -896,7 +896,7 @@ section .text
             or ecx, edx
 
             ; essentially concatenated the three ascii numbers
-            mov rax, NODE_DIV
+            mov rax, NODE_QUO
             cmp rcx, 0b010001000100100101010110
             jz .epilogue
 

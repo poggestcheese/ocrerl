@@ -184,6 +184,8 @@ section .text
         mov rcx, rax
         call CheckErrors
 
+        call PrintBytecode
+
         lea rcx, [bytecode]
         mov rdx, [bytecode_nextFree]
         mov r8, [strings]
