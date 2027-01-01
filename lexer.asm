@@ -2,6 +2,7 @@ default rel
 extern CreateFileA, ReadFile, CloseHandle, GetLastError, tokens, tokens_nextFree, ClearBuffer
 
 ; add escaping later?
+; integers being absorbed into mod, div, exp as part of the operator
 
 struc Token
     .type: resd 1 ; hex value of the token (identifier, etc)
@@ -68,6 +69,8 @@ section .text
         push r15 ; type of quotation mark used to open a string (ascii value)
 
         ; store previous character ascii in [rsp + 32]
+        ; 2nd last in [rsp + 40]
+        ; 3rd last in [rsp + 48]
         sub rsp, 56
 
         lea rdx, [file_handle]
@@ -204,6 +207,10 @@ section .text
                     inc rsi
                     inc rdi
 
+                    mov rax, qword [rsp + 40]
+                    mov qword [rsp + 48], rax
+                    mov rax, qword [rsp + 32]
+                    mov qword [rsp + 40], rax
                     mov qword [rsp + 32], r14
                     jmp .loop
 
@@ -235,7 +242,7 @@ section .text
 
                     .checkInt:
                         cmp r12, TOKEN_INTEGER
-                        jz .continueToken
+                        jz .checkIfOperator
                         jmp .bypassCheck
                     
                     .checkNewLine:
@@ -249,6 +256,42 @@ section .text
 
                         mov rbx, TOKEN_FLOAT
                         jmp .continueToken
+                    
+                    .checkIfOperator:
+                        ; check if the identifier is three characters long before the int
+                        ; if so, read three bytes from the start pointer
+                        ; if they are mod, exp or div, jmp to bypass check
+                        cmp rsi, 3
+                        jnz .continueToken
+
+                        cmp qword [rsp + 48], 68
+                        jz .checkDiv
+                        cmp qword [rsp + 48], 77
+                        jz .checkMod
+                        cmp qword [rsp + 48], 69
+                        jz .checkExp
+                        jmp .continueToken
+                    
+                    .checkDiv:
+                        cmp qword [rsp + 40], 73
+                        jnz .continueToken
+                        cmp qword [rsp + 32], 86
+                        jz .bypassCheck
+                        jnz .continueToken
+                    
+                    .checkMod:
+                        cmp qword [rsp + 40], 79
+                        jnz .continueToken
+                        cmp qword [rsp + 32], 68
+                        jz .bypassCheck
+                        jnz .continueToken
+                    
+                    .checkExp:
+                        cmp qword [rsp + 40], 88
+                        jnz .continueToken
+                        cmp qword [rsp + 32], 80
+                        jz .bypassCheck
+                        jnz .continueToken
                 
                 .firstToken:
                     mov r12, rax
