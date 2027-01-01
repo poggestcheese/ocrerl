@@ -41,7 +41,7 @@ section .bss
 
 section .text
     global Execute
-    global ModInt
+    global ExpInt
 
     ; procedure - executes bytecode
     ; rcx = pointer to start of bytecode buffer
@@ -288,24 +288,26 @@ section .text
         inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
-        mov rax, [rax + Paper.value] ; top item
+        mov rcx, [rax + Paper.value] ; top item (power)
 
-        mov rcx, qword [stack_pointer]
-        mov byte [rcx + Paper.type], 0
-        mov qword [rcx + Paper.value], 0
+        mov rax, qword [stack_pointer]
+        mov byte [rax + Paper.type], 0
+        mov qword [rax + Paper.value], 0
 
         sub qword [stack_pointer], Paper_size
-        mov rcx, qword [stack_pointer]
-        mov rcx, [rcx + Paper.value] ; second item
+        mov rax, qword [stack_pointer]
+        mov rax, [rax + Paper.value] ; second item
 
         ; anything to the power of 0 is 1
-        cmp rcx, 0
+        mov rdx, rax
         mov rax, 1
-        jmp .end
+        cmp rcx, 0
+        jz .end
+        mov rax, rdx
 
         mov r8, rax
 
-        ; number = top, power = second
+        ; power = top, number = second
         .loop:
             dec rcx
             cmp rcx, 0
