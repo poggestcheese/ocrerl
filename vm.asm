@@ -40,8 +40,7 @@ section .bss
 
 section .text
     global Execute
-    global SubInt
-    global AddInt
+    global ModInt
 
     ; procedure - executes bytecode
     ; rcx = pointer to start of bytecode buffer
@@ -245,6 +244,7 @@ section .text
         mov rcx, [rcx + Paper.value] ; second item
 
         ; dividend = top, divisor = second
+        xor rdx, rdx
         div rcx
 
         mov rcx, qword [stack_pointer]
@@ -274,6 +274,7 @@ section .text
         mov rcx, [rcx + Paper.value] ; second item
 
         ; dividend = top, divisor = second
+        xor rdx, rdx
         div rcx
 
         mov rcx, qword [stack_pointer]
