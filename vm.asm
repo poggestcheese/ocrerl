@@ -40,6 +40,8 @@ section .bss
 
 section .text
     global Execute
+    global SubInt
+    global AddInt
 
     ; procedure - executes bytecode
     ; rcx = pointer to start of bytecode buffer
@@ -167,6 +169,10 @@ section .text
 
         mov rax, qword [stack_pointer]
         mov rax, [rax + Paper.value] ; top item
+        
+        mov rcx, qword [stack_pointer]
+        mov byte [rcx + Paper.type], 0
+        mov qword [rcx + Paper.value], 0
 
         sub qword [stack_pointer], Paper_size
         mov rcx, qword [stack_pointer]
@@ -175,7 +181,8 @@ section .text
         add rax, rcx
 
         mov rcx, qword [stack_pointer]
-        mov qword [rcx], rax
+        mov qword [rcx + Paper.type], integer
+        mov qword [rcx + Paper.value], rax
         ret
                 
     SubInt:
@@ -185,6 +192,10 @@ section .text
         mov rax, qword [stack_pointer]
         mov rax, [rax + Paper.value] ; top item
 
+        mov rcx, qword [stack_pointer]
+        mov byte [rcx + Paper.type], 0
+        mov qword [rcx + Paper.value], 0
+
         sub qword [stack_pointer], Paper_size
         mov rcx, qword [stack_pointer]
         mov rcx, [rcx + Paper.value] ; second item
@@ -192,7 +203,8 @@ section .text
         sub rax, rcx
 
         mov rcx, qword [stack_pointer]
-        mov qword [rcx], rax
+        mov qword [rcx + Paper.type], integer
+        mov qword [rcx + Paper.value], rax
         ret
                 
     MulInt:
