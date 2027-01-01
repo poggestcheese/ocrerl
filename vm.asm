@@ -200,11 +200,11 @@ section .text
         mov rcx, qword [stack_pointer]
         mov rcx, [rcx + Paper.value] ; second item
 
-        sub rax, rcx
+        sub rcx, rax
 
-        mov rcx, qword [stack_pointer]
-        mov qword [rcx + Paper.type], integer
-        mov qword [rcx + Paper.value], rax
+        mov rax, qword [stack_pointer]
+        mov qword [rax + Paper.type], integer
+        mov qword [rax + Paper.value], rcx
         ret
                 
     MulInt:
