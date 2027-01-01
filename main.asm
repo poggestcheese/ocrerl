@@ -152,6 +152,8 @@ section .text
         lea rdx, [tokens]
         lea r8, [tokens_nextFree]
         call ParseTokens
+
+        call PrintAST
     
         mov rcx, rax
         call CheckErrors
@@ -182,22 +184,13 @@ section .text
         mov rcx, rax
         call CheckErrors
 
-        call PrintTokenBuffer
-
-        lea rcx, [newline]
-        call Print
-
-        call PrintAST
-
-        lea rcx, [newline]
-        call Print
-
-        call PrintBytecode
-
         lea rcx, [bytecode]
         mov rdx, [bytecode_nextFree]
         mov r8, [strings]
         call Execute
+
+        lea rcx, [newline]
+        call Print
 
         mov rcx, rax
         call ConvertIntegerToASCII

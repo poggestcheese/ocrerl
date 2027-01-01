@@ -58,9 +58,11 @@ section .bss
     token_pointer resq 1
     errored resb 1
 
+; struggle evaluating double ending brackets it seems
+
 section .text
     global ParseTokens
-    global CheckOperator
+    global ParseMaths
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -411,11 +413,6 @@ section .text
             ; pointer is now past the 2nd number, check if its a symbol
             ; if it is we need a higher node with its left pointer to the node we just made and the right pointer to the node of the single other number
             ; so save the current "left pointer"
-
-            ; advance
-            mov rcx, [token_pointer]
-            add rcx, Token_size
-            mov qword [token_pointer], rcx
             
             mov rsi, rax
             jmp .loop

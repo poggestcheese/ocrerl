@@ -1,6 +1,7 @@
 default rel
 extern Print
 ; future: negative numbers
+; future: safeguards on each execution function e.g. addint should expect two integers
 
 struc Paper
     .type: resb 1
