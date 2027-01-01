@@ -1,5 +1,6 @@
 default rel
 extern Print
+; future: negative numbers
 
 struc Paper
     .type: resb 1
@@ -286,7 +287,38 @@ section .text
         ; tbd: consume opcode, fetch top item, fetch second item, multiply top item by itself for second number number of times, push result onto stack
         inc qword [instruction_pointer]
 
-        ret
+        mov rax, qword [stack_pointer]
+        mov rax, [rax + Paper.value] ; top item
+
+        mov rcx, qword [stack_pointer]
+        mov byte [rcx + Paper.type], 0
+        mov qword [rcx + Paper.value], 0
+
+        sub qword [stack_pointer], Paper_size
+        mov rcx, qword [stack_pointer]
+        mov rcx, [rcx + Paper.value] ; second item
+
+        ; anything to the power of 0 is 1
+        cmp rcx, 0
+        mov rax, 1
+        jmp .end
+
+        mov r8, rax
+
+        ; number = top, power = second
+        .loop:
+            dec rcx
+            cmp rcx, 0
+            jz .end
+            xor rdx, rdx
+            mul r8
+            jmp .loop
+
+        .end:
+            mov rcx, qword [stack_pointer]
+            mov qword [rcx + Paper.type], integer
+            mov qword [rcx + Paper.value], rax
+            ret
                 
     AddFlo:
         ; tbd
