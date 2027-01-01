@@ -265,6 +265,7 @@ section .text
     ; [rsp + 32] = length of variable name
     ; returns the id in rax
     FetchVariableID:
+        push rbx
         mov r10, qword [rsp + 40]
         sub rdx, Symbol_size
         ; rdx = pointer to current symbol
@@ -285,7 +286,8 @@ section .text
                 cmp r11, r10
                 jae .fetchID
 
-                cmp byte [rax + r11], byte [rcx + r11]
+                mov bl, byte [rax + r11]
+                cmp bl, byte [rcx + r11]
                 jnz .linear_search
 
                 inc r11
@@ -321,6 +323,7 @@ section .text
                 jmp .end
         
         .end:
+            pop rbx
             ret
 
     ; function - builds opcode and operand from a node type and value

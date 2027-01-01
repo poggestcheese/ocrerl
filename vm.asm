@@ -63,18 +63,20 @@ section .text
             jae .end
 
             ; identify opcode and branch appropriately
-            movzx rcx, byte [instruction_pointer]
+            mov rax, qword [instruction_pointer]
+            movzx rax, byte [rax]
             lea rdx, [.opcode_lookup]
-            add rdx, rcx
+            add rdx, rax
             mov r11, rdx
 
             mov rcx, rdi
-            call [r11]
+            call [rdx + rax * 8]
             jmp .loop
 
         .end:
             mov rax, qword [stack_pointer]
             mov rax, [rax]
+
             add rsp, 40
             pop rdi
             pop rsi
