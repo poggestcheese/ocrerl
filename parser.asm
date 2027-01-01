@@ -357,10 +357,6 @@ section .text
             ; move the pointer back if we are terminating early and return node in rax (rsi)
 
             .priorityChecks:
-                mov rcx, [token_pointer]
-                sub rcx, Token_size
-                mov qword [token_pointer], rcx
-
                 cmp r14, 1
                 jz .continueProcessing
                 cmp r14, 2
@@ -382,15 +378,10 @@ section .text
                     jnz .epilogue
             
             .continueProcessing:
-                ; add back
+                ; next number
                 mov rcx, [token_pointer]
                 add rcx, Token_size
                 mov qword [token_pointer], rcx
-
-            ; next number
-            mov rcx, [token_pointer]
-            add rcx, Token_size
-            mov qword [token_pointer], rcx
 
             mov rcx, rbx
             mov rdx, rbp
@@ -777,7 +768,7 @@ section .text
             ; token pointer must be pointing at a number or ident or sm
 
             cmp rax, 0
-            jz .epilogue
+            jle .epilogue
 
             mov qword [rsp + 32], rax
 

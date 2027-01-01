@@ -1,3 +1,4 @@
+bug #1 - parsemaths crashing when there is brackets
 parsemaths
     parsesingle
         parsemaths (since token is a bracket), pointing to first number
@@ -15,3 +16,39 @@ readtokenvalue = ; function - fetches the value of a token, and stores it in tok
     ; edx = length of token
     ; r8 = pointer to filepath
     ; returns error code if failed (wip, add better error handling here), 0 on success
+
+bug #2 - parsemaths processing the middle digit of long arithmetic chains twice
+parsemaths
+    parsesingle
+        pointer moved forward to second (
+        parsemaths (token was bracket)
+            parsesingle
+                pointer moved forward to 145 number
+                parsemaths (token was bracket)
+                    parsesingle
+                        145 parsed
+                        pointer moved to DIV operator
+                    DIV saved
+                    pointer moved forward to 6
+                    parsemaths
+                        parsesingle
+                            6 parsed
+                            pointer moved to +
+                        pointer moved back to 6 since + is lower priority than div
+                        exit
+                    DIV node added
+                    6 is not op so exit
+                6 is not bracket so exit as unexpected token
+            exit since parsesingle threw
+        6 is not bracket so exit as unexpected token
+    exit since parsesingle threw
+parsemaths since 6 is a number and is not end of buffer
+    6 is processed again here..
+
+expected behaviour = div node added, then add node is processed with the left pointer being the div node
+issue: when parsemaths exits prematurely (due to not meeting minimum precedence), the outer parsemaths also exits rather than looping back
+(145 DIV 6 + 3 EXP 4) - plus is rejected since its below div
+div is processed, held as left (already done)
+right now 6 is being checked again
++ is checked, 3 EXP 4 processed as right hand side (parsemaths)
+fix by not rolling back pointer when minimum precedence is not met
