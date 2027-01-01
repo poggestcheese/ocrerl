@@ -76,7 +76,7 @@ section .text
 
         .end:
             mov rax, qword [stack_pointer]
-            mov rax, [rax]
+            mov rax, qword [rax + Paper.value]
 
             add rsp, 40
             pop rdi
