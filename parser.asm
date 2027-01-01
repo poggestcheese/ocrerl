@@ -764,6 +764,7 @@ section .text
             jmp .epilogue
         
         .process_maths:
+            ; move past the bracket
             mov rcx, qword [token_pointer]
             add rcx, Token_size
             mov qword [token_pointer], rcx
@@ -781,12 +782,11 @@ section .text
             mov qword [rsp + 32], rax
 
             ; move past closing bracket to avoid unexpectyed token error
-            ; first check the token next is )
-            mov rcx, qword [token_pointer]
-            mov rdx, rbx
-            mov r8, rbp
-            mov r9, rdi
-            call PeekToken
+            ; first check the token now is )
+            mov rcx, [token_pointer]
+            mov edx, 1
+            mov r8, rbx
+            call ReadTokenValue
 
             mov rcx, rax
             mov rax, -14

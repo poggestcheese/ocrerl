@@ -1,0 +1,17 @@
+parsemaths
+    parsesingle
+        parsemaths (since token is a bracket), pointing to first number
+            parsesingle, 1 parsed, pointer moved forward to +
+            + saved, pointer moved forward to 1
+            parsemaths
+                parsesingle, 1 parsed, pointer moved forward to )
+                not op so exit
+            add node is added, pointer remains on )
+            ) is not an op so exit back to parsesingle
+        peektoken is called which looks at the new line token (INCORRECT)
+        
+readtokenvalue = ; function - fetches the value of a token, and stores it in token_value (ascii)
+    ; rcx = start pointer of token
+    ; edx = length of token
+    ; r8 = pointer to filepath
+    ; returns error code if failed (wip, add better error handling here), 0 on success
