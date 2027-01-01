@@ -166,11 +166,11 @@ section .text
         inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
-        mov rax, [rax] ; top item
+        mov rax, [rax + Paper.value] ; top item
 
         sub qword [stack_pointer], Paper_size
         mov rcx, qword [stack_pointer]
-        mov rcx, [rcx] ; second item
+        mov rcx, [rcx + Paper.value] ; second item
 
         add rax, rcx
 
@@ -183,11 +183,11 @@ section .text
         inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
-        mov rax, [rax] ; top item
+        mov rax, [rax + Paper.value] ; top item
 
         sub qword [stack_pointer], Paper_size
         mov rcx, qword [stack_pointer]
-        mov rcx, [rcx] ; second item
+        mov rcx, [rcx + Paper.value] ; second item
 
         sub rax, rcx
 
