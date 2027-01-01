@@ -132,3 +132,25 @@ stack:
 
 issue = for quotient, since the stack is lifo the operation occurs the wrong way round
 swap them in vm?
+
+bug #6 - long calculations are still wrong but off by less
+issue = for 2 EXP 5 MOD 9, the mod is being done first for some reason
+
+parsemaths
+    parsesingle
+        2 node added
+        pointer moved to EXP
+        exit
+    EXP is higher than the minimum precedence 1 so continue
+    pointer moved to 5
+    parsemaths with minimum precedence 2 (current minimum precedence + 1) (incorrect, should be precedence of current node)
+        parsesingle
+            5 node added
+            pointer moved to MOD
+            exit
+    MOD is higher than minimum precendence 2 so continue (should be 4)
+    etc..
+
+fix = change minimum precedence to be set as 1 greater than the precedence of the operator just saved
+
+bug #7 - even when there are still parts of the ast left the compiler stops

@@ -1,1 +1,4 @@
-10 MOD 6
+2 EXP 5 MOD 9
+// 67 MOD 8 * 5
+// 72 DIV 8 - 4
+// 19 EXP 2 DIV 11

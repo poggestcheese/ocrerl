@@ -63,6 +63,7 @@ section .bss
 section .text
     global ParseTokens
     global ParseMaths
+    global ParseSingle
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -383,10 +384,13 @@ section .text
                 add rcx, Token_size
                 mov qword [token_pointer], rcx
 
+            mov rcx, r13
+            call GetPrecedence
+
             mov rcx, rbx
             mov rdx, rbp
             mov r8, rdi
-            mov r9, r14
+            mov r9, rax
             inc r9
             call ParseMaths
 
@@ -916,4 +920,32 @@ section .text
 
         .epilogue:
             add rsp, 40
+            ret
+    
+    ; function - returns the precedence number based on the node type
+    ; rcx = node type
+    ; returns precedence number in rax
+    GetPrecedence:
+        mov rax, 1
+        cmp rcx, NODE_ADD
+        jz .end
+        cmp rcx, NODE_SUB
+        jz .end
+        
+        mov rax, 2
+        cmp rcx, NODE_MUL
+        jz .end
+        cmp rcx, NODE_DIV
+        jz .end
+        cmp rcx, NODE_QUO
+        jz .end
+        cmp rcx, NODE_MOD
+        jz .end
+
+        mov rax, 3
+        cmp rcx, NODE_EXP
+        jz .end
+
+        mov rax, 0
+        .end:
             ret
