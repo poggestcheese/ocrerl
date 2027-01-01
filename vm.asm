@@ -65,10 +65,8 @@ section .text
 
             ; identify opcode and branch appropriately
             mov rax, qword [instruction_pointer]
-            movzx rax, byte [rax]
+            movzx rax, byte [rax] ; value of opcode
             lea rdx, [.opcode_lookup]
-            add rdx, rax
-            mov r11, rdx
 
             mov rcx, rdi
             call [rdx + rax * 8]
