@@ -78,4 +78,57 @@ fix: rcx is passing the wrong token pointer thing
 tokens pointer + current token pointer
 then that + Token.pointer
 
-bug #4 - vm execution of ((145 / 6 + 3 EXP 4) * (89 MOD 15) - (420 / (12 + 3)) + (2 EXP 5 MOD 9)) * (72 / 8 - 4) + (19 EXP 2 / 11) - (67 MOD 8 * 5) results in 1 when its meant to return 7252
+bug #4 - vm execution always returns 1
+fix - rax was being corrupted
+
+bug #5 - long calculations are wrong
+
+bytecode =
+[PUSH_INT] 145
+[PUSH_INT] 6
+[QUO_INT] 
+[PUSH_INT] 3
+[PUSH_INT] 4
+[EXP_INT] 
+[ADD_INT] 
+[PUSH_INT] 89
+[PUSH_INT] 15
+[MOD_INT] 
+[MUL_INT] 
+[PUSH_INT] 420
+[PUSH_INT] 12
+[PUSH_INT] 3
+[ADD_INT] 
+[QUO_INT] 
+[SUB_INT] 
+[PUSH_INT] 2
+[PUSH_INT] 5
+[PUSH_INT] 9
+[MOD_INT] 
+[EXP_INT] 
+[ADD_INT] 
+[PUSH_INT] 72
+[PUSH_INT] 8
+[QUO_INT] 
+[PUSH_INT] 4
+[SUB_INT] 
+[MUL_INT] 
+[PUSH_INT] 19
+[PUSH_INT] 2
+[PUSH_INT] 11
+[QUO_INT] 
+[EXP_INT] 
+[ADD_INT] 
+[PUSH_INT] 67
+[PUSH_INT] 8
+[PUSH_INT] 5
+[MUL_INT] 
+[MOD_INT] 
+[SUB_INT] 
+
+stack:
+6
+145
+
+issue = for quotient, since the stack is lifo the operation occurs the wrong way round
+swap them in vm?

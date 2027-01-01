@@ -186,13 +186,13 @@ section .text
 
         call PrintBytecode
 
+        lea rcx, [newline]
+        call Print
+
         lea rcx, [bytecode]
         mov rdx, [bytecode_nextFree]
         mov r8, [strings]
         call Execute
-
-        lea rcx, [newline]
-        call Print
 
         mov rcx, rax
         call ConvertIntegerToASCII

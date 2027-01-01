@@ -235,15 +235,15 @@ section .text
         inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
-        mov rax, [rax + Paper.value] ; top item
+        mov rcx, [rax + Paper.value] ; top item
 
-        mov rcx, qword [stack_pointer]
-        mov byte [rcx + Paper.type], 0
-        mov qword [rcx + Paper.value], 0
+        mov rax, qword [stack_pointer]
+        mov byte [rax + Paper.type], 0
+        mov qword [rax + Paper.value], 0
 
         sub qword [stack_pointer], Paper_size
-        mov rcx, qword [stack_pointer]
-        mov rcx, [rcx + Paper.value] ; second item
+        mov rax, qword [stack_pointer]
+        mov rax, [rax + Paper.value] ; second item
 
         ; dividend = top, divisor = second
         xor rdx, rdx
@@ -265,15 +265,15 @@ section .text
         inc qword [instruction_pointer]
 
         mov rax, qword [stack_pointer]
-        mov rax, [rax + Paper.value] ; top item
+        mov rcx, [rax + Paper.value] ; top item
 
-        mov rcx, qword [stack_pointer]
-        mov byte [rcx + Paper.type], 0
-        mov qword [rcx + Paper.value], 0
+        mov rax, qword [stack_pointer]
+        mov byte [rax + Paper.type], 0
+        mov qword [rax + Paper.value], 0
 
         sub qword [stack_pointer], Paper_size
-        mov rcx, qword [stack_pointer]
-        mov rcx, [rcx + Paper.value] ; second item
+        mov rax, qword [stack_pointer]
+        mov rax, [rax + Paper.value] ; second item
 
         ; dividend = top, divisor = second
         xor rdx, rdx
