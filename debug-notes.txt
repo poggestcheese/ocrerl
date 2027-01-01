@@ -153,4 +153,5 @@ parsemaths
 
 fix = change minimum precedence to be set as 1 greater than the precedence of the operator just saved
 
-bug #7 - even when there are still parts of the ast left the compiler stops
+bug #7 - even when there are still parts of the ast left the compiler stops emitting bytecode for the rest of the tree
+fix - after ast is generated, root nodes to be passed in a buffer, loop through and call compile

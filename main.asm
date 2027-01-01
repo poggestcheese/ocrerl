@@ -108,6 +108,8 @@ section .bss
     variable_names_nextFree resq 1
     strings resb 4096
     strings_nextFree resq 1
+    rootnodes resq 4096
+    rootnodes_nextFree resq 1
 
 section .text
     global main
@@ -129,6 +131,8 @@ section .text
     global Print
 
     main:
+        push rbx
+        push rbp
         sub rsp, 88
 
         mov ecx, -11
@@ -151,6 +155,9 @@ section .text
         lea rcx, [filepath]
         lea rdx, [tokens]
         lea r8, [tokens_nextFree]
+        lea r9, [rootnodes]
+        lea rax, [rootnodes_nextFree]
+        mov qword [rsp + 32], rax
         call ParseTokens
 
         call PrintAST
@@ -158,33 +165,40 @@ section .text
         mov rcx, rax
         call CheckErrors
 
-        ; start on the root node
-        mov rcx, [ast_nextFree]
-        sub rcx, 32
-        lea rdx, [ast]
-        add rcx, rdx
+        lea rbx, [rootnodes]
+        mov rbp, rbx
+        add rbp, qword [rootnodes_nextFree]
 
-        lea rdx, [ast_data]
-        lea r8, [bytecode]
-        lea r9, [bytecode_nextFree]
-        lea rax, [symbol_table]
-        mov qword [rsp + 32], rax
-        lea rax, [ast]
-        mov qword [rsp + 40], rax
-        lea rax, [variable_names]
-        mov qword [rsp + 48], rax
-        lea rax, [variable_names_nextFree]
-        mov qword [rsp + 56], rax
-        lea rax, [strings]
-        mov qword [rsp + 64], rax
-        lea rax, [strings_nextFree]
-        mov qword [rsp + 72], rax
-        call Compile
+        .loop:
+            cmp rbx, rbp
+            jz .endloop
 
-        mov rcx, rax
-        call CheckErrors
+            mov rcx, rbx
+            lea rdx, [ast_data]
+            lea r8, [bytecode]
+            lea r9, [bytecode_nextFree]
+            lea rax, [symbol_table]
+            mov qword [rsp + 32], rax
+            lea rax, [ast]
+            mov qword [rsp + 40], rax
+            lea rax, [variable_names]
+            mov qword [rsp + 48], rax
+            lea rax, [variable_names_nextFree]
+            mov qword [rsp + 56], rax
+            lea rax, [strings]
+            mov qword [rsp + 64], rax
+            lea rax, [strings_nextFree]
+            mov qword [rsp + 72], rax
+            call Compile
 
-        call PrintBytecode
+            mov rcx, rax
+            call CheckErrors
+
+            add rbx, 8
+            jmp .loop
+
+        .endloop:
+            call PrintBytecode
 
         lea rcx, [newline]
         call Print
@@ -202,6 +216,8 @@ section .text
 
         call ExitProcess
         add rsp, 88
+        pop rbp
+        pop rbx
         ret
 
     ; function - finds the length of a null-terminated buffer

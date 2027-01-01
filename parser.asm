@@ -4,7 +4,7 @@ extern ast_nextFree
 extern ast_data
 extern ast_data_nextFree
 
-extern ConvertASCIIToInteger, ConvertASCIIToFloat, ClearBuffer
+extern ConvertASCIIToInteger, ConvertASCIIToFloat, AppendToBuffer, ClearBuffer
 extern ReadFile, SetFilePointerEx, OpenFile, CloseFile
 
 ; [[0,0,0,0], [2,1,0,0], [2,2,0,0], [7,0,32,64], [2,2,0,0], [2,3,0,0], [2,4,0,0], [7,0,160,192]]
@@ -69,6 +69,8 @@ section .text
     ; rcx = pointer to filepath
     ; rdx = pointer to tokens buffer
     ; r8 = pointer to tokens_nextFree
+    ; r9 = pointer to root nodes buffer
+    ; rsp + 32 = pointer to root nodes nextfree
     ; returns an error code in rax upon failure or syntax error etc
     ParseTokens:
         ; idk this is pretty hard, ill list how i would parse the example
@@ -82,10 +84,14 @@ section .text
 
         push rbx ; filepath
         push rbp ; tokens buffer
-        push rsi ; nextfree
+        push rsi ; tokens nextfree
+        push rdi ; root nodes buffer
+        push r13 ; root nodes nextfree
         mov rbx, rcx
         mov rbp, rdx
         mov rsi, r8
+        mov rdi, r9
+        mov r13, qword [rsp + 40]
         sub rsp, 32
 
         lea rcx, [ast_data]
@@ -127,6 +133,12 @@ section .text
             cmp byte [errored], 1
             jz .error
 
+            ; append rootnode to a buffer
+            mov rcx, rdi
+            mov rdx, r13
+            mov r8, rax
+            mov r9b, 8
+            call AppendToBuffer
             jmp .loop
         
         .skip:
