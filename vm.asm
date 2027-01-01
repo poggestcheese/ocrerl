@@ -56,6 +56,7 @@ section .text
 
         mov qword [instruction_pointer], rcx
         lea rax, [stack]
+        sub rax, Paper_size
         mov qword [stack_pointer], rax
 
         .loop:
