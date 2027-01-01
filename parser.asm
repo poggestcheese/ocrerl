@@ -774,7 +774,10 @@ section .text
 
             ; move past closing bracket to avoid unexpectyed token error
             ; first check the token now is )
-            mov rcx, [token_pointer]
+            ; readtokenvalue is returning 0 in token_value rn, suspect rcx is wrong
+            mov rcx, rbp
+            add rcx, qword [token_pointer]
+            mov rcx, [rcx + Token.pointer]
             mov edx, 1
             mov r8, rbx
             call ReadTokenValue

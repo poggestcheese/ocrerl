@@ -52,3 +52,28 @@ div is processed, held as left (already done)
 right now 6 is being checked again
 + is checked, 3 EXP 4 processed as right hand side (parsemaths)
 fix by not rolling back pointer when minimum precedence is not met
+
+bug #3 - parsing ends prematurely when 1 bracket is done within a nested bracket
+parsemaths
+    parsesingle
+        pointer moved to second (
+        parsemaths (token was bracket)
+            parsesingle
+                1 is parsed
+                pointer moved to +
+            + is saved
+            pointer moved to 2
+            parsemaths
+                parsesingle
+                    2 is parsed
+                    pointer moved to )
+                ) is not op so exit
+            add node is parsed
+            ) is not op so exit
+
+some mystery incrementing going on
+issue: when parsesingle calls readtokenvalue for the current token pointer, 0 is returned
+fix: rcx is passing the wrong token pointer thing
+
+tokens pointer + current token pointer
+then that + Token.pointer
