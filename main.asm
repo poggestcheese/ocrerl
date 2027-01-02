@@ -113,7 +113,6 @@ section .bss
 
 section .text
     global main
-    global main.Breakpoint
     global AppendToBuffer
     global ClearBuffer
     global tokens
@@ -129,7 +128,7 @@ section .text
     global PrintBytecode
     global bytecode
     global Print
-    global main.endloop
+    global main.loop
 
     main:
         push rbx
@@ -174,7 +173,7 @@ section .text
             cmp rbx, rbp
             jae .endloop
 
-            mov rcx, rbx
+            mov rcx, [rbx]
             lea rdx, [ast_data]
             lea r8, [bytecode]
             lea r9, [bytecode_nextFree]

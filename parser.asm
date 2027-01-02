@@ -134,6 +134,7 @@ section .text
             ; append rootnode to a buffer
             lea rcx, [ast]
             add rax, rcx
+
             mov rcx, rdi
             mov rdx, r13
             mov r8, rax

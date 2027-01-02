@@ -171,4 +171,11 @@ parsetokens
     ah wait its getting the offset not the absolute memory address
     nvm thats not the issue
 
+1 node = 32 bytes
+analyse what i was doing before to make 1 rootnode work
+absolute address was being passed there?? idk whats happening
+try the loop again
+i was passing the pointer to rootnodes buffer ooops
+fixed :)
+
 bug #9 - instructions appear to be being done in the wrong order
