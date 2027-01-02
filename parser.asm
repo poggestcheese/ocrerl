@@ -62,6 +62,8 @@ section .bss
 
 section .text
     global ParseTokens
+    global ParseFunction
+    global AddToASTData
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -274,13 +276,15 @@ section .text
     ; function - adds something to ast data
     ; rcx = pointer to the thing
     ; rdx = size of item in bytes
-    ; returns the pointer of it in ast data
+    ; returns the pointer of it in ast data (offset)
     AddToASTData:
         ; add it byte by byte, incrementing the location starting with nextfree
         ; update nextfree accorindgly
         mov rax, [ast_data_nextFree]
         lea r8, [ast_data]
         add r8, rax
+
+        mov r10, rax
 
         ; add a marker at the start of the data that says how big it is
         mov qword [r8], rdx
@@ -306,8 +310,7 @@ section .text
             jmp .loop
 
         .end:
-            mov rax, r8
-            sub rax, 8
+            mov rax, r10
             ret
 
     ; function - converts a mathematical or logical operation into nodes including the numbers inside, using the existing memory counters

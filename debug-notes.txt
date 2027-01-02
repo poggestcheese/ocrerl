@@ -179,3 +179,4 @@ i was passing the pointer to rootnodes buffer ooops
 fixed :)
 
 bug #9 - instructions appear to be being done in the wrong order
+fixed with this patch
