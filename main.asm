@@ -129,6 +129,7 @@ section .text
     global PrintBytecode
     global bytecode
     global Print
+    global main.endloop
 
     main:
         push rbx
@@ -171,7 +172,7 @@ section .text
 
         .loop:
             cmp rbx, rbp
-            jz .endloop
+            jae .endloop
 
             mov rcx, rbx
             lea rdx, [ast_data]

@@ -155,3 +155,20 @@ fix = change minimum precedence to be set as 1 greater than the precedence of th
 
 bug #7 - even when there are still parts of the ast left the compiler stops emitting bytecode for the rest of the tree
 fix - after ast is generated, root nodes to be passed in a buffer, loop through and call compile
+
+bug #8 - compiler appears to be processing garbage data after the first pass
+PUSH 3
+PUSH 3
+ADD
+137
+42 72
+and nothing after that
+
+compile
+    current node = 96 (??? thats nowhere in the ast buffer)
+
+parsetokens
+    ah wait its getting the offset not the absolute memory address
+    nvm thats not the issue
+
+bug #9 - instructions appear to be being done in the wrong order

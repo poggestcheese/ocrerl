@@ -62,8 +62,6 @@ section .bss
 
 section .text
     global ParseTokens
-    global ParseMaths
-    global ParseSingle
 
     ; function - parses tokens and returns an ast
     ; rcx = pointer to filepath
@@ -91,7 +89,7 @@ section .text
         mov rbp, rdx
         mov rsi, r8
         mov rdi, r9
-        mov r13, qword [rsp + 40]
+        mov r13, qword [rsp + 32 + 8 + 40]
         sub rsp, 32
 
         lea rcx, [ast_data]
@@ -134,6 +132,8 @@ section .text
             jz .error
 
             ; append rootnode to a buffer
+            lea rcx, [ast]
+            add rax, rcx
             mov rcx, rdi
             mov rdx, r13
             mov r8, rax
@@ -156,6 +156,8 @@ section .text
 
         .epilogue:
             add rsp, 32
+            pop r13
+            pop rdi
             pop rsi
             pop rbp
             pop rbx
